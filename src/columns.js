@@ -170,7 +170,7 @@ export function orderedCols(colOrder) {
 }
 
 /** Build tooltip for the one-offs / other cell: receipts positive, costs negative. */
-function oneOffTooltip(eventsInYear, r, p) {
+function oneOffTooltip(eventsInYear, movingInYear, r, p) {
   const lines = [];
   eventsInYear.forEach(e => {
     const amt = e.currency === 'EUR' ? e.amount * p.eurGbp : e.amount;
@@ -182,6 +182,12 @@ function oneOffTooltip(eventsInYear, r, p) {
   if (r.houseSale) lines.push(`House sale (equity \u2192 cash): ${gbp(r.houseSale)}`);
   if (r.rent) lines.push(`Rent: ${gbp(-r.rent)}`);
   if (r.housePurchase) lines.push(`House purchase: ${gbp(-r.housePurchase)}`);
+  movingInYear.forEach(c => {
+    const label = (c.description || 'Moving cost').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
+    lines.push(`${label}: ${gbp(-c.amount)}`);
+  });
   return lines.join('\n');
 }
 
@@ -218,8 +224,10 @@ function taxTooltip(r, p) {
 export function colCell(key, r, p) {
   // Net of one-off events and house sale (income) less rent and house
   // purchase (outgoings), so this column spans both sides of the cash flow.
-  const oneOff = r.oneOff + r.houseSale - r.rent - r.housePurchase;
-  const hasOneOff = r.oneOff !== 0 || r.houseSale !== 0 || r.rent !== 0 || r.housePurchase !== 0;
+  const moving = r.moving || 0;
+  const oneOff = r.oneOff + r.houseSale - r.rent - r.housePurchase - moving;
+  const hasOneOff = r.oneOff !== 0 || r.houseSale !== 0 || r.rent !== 0 || r.housePurchase !== 0
+    || moving !== 0;
 
   switch (key) {
     case 'year':
@@ -234,11 +242,10 @@ export function colCell(key, r, p) {
       return cell(r.savingsInterest);
     case 'oneOff': {
       if (!hasOneOff) return '\u2014';
-      const events = p.events || [];
-      const matchEvents = r.fq !== undefined
-        ? events.filter(e => Math.abs(e.fractYear - r.fq) < 0.01)
-        : events.filter(e => Math.floor(e.fractYear) === r.year);
-      const tip = oneOffTooltip(matchEvents, r, p);
+      const inRow = list => (r.fq !== undefined
+        ? list.filter(e => Math.abs(e.fractYear - r.fq) < 0.01)
+        : list.filter(e => Math.floor(e.fractYear) === r.year));
+      const tip = oneOffTooltip(inRow(p.events || []), inRow(p.movingCosts || []), r, p);
       const display = cell(oneOff);
       return tip
         ? `<span class="has-tip" title="${tip.replace(/"/g, '&quot;')}">${display}</span>`

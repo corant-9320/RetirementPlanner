@@ -63,6 +63,33 @@ export function drawdownRateAt(schedule, fq) {
   return rate;
 }
 
+/** Sort UK spending lines by start date into a detached schedule. */
+export function spendingSchedule(lines) {
+  return (lines || [])
+    .map(line => ({ startFY: line.startFY, amount: line.amount }))
+    .sort((a, b) => a.startFY - b.startFY);
+}
+
+/**
+ * Annual spending in force in a quarter: the latest UK line started on or
+ * before it, else the NL figure (`targetSpend`) that applies before the move.
+ */
+export function spendingAt(schedule, fq, nlSpend) {
+  let amount = nlSpend;
+  for (const line of schedule) {
+    if (line.startFY > fq + 1e-9) break;
+    amount = line.amount;
+  }
+  return amount;
+}
+
+/** Sum of moving costs (positive GBP outgoings) dated in a quarter. */
+export function movingCostsForQuarter(costs, fq) {
+  return (costs || [])
+    .filter(cost => Math.abs(cost.fractYear - fq) < 0.01)
+    .reduce((sum, cost) => sum + cost.amount, 0);
+}
+
 /** Movement between two cumulative per-person tax positions. */
 export function taxPersonDelta(now, was) {
   return {
@@ -89,6 +116,8 @@ export function simulate(p, startFY) {
   // while a simulation result is being produced.
   const events = (p.events || []).map(event => ({ ...event }));
   const schedule = drawdownSchedule(p.drawdowns);
+  const spending = spendingSchedule(p.ukSpending);
+  const movingCosts = (p.movingCosts || []).map(cost => ({ ...cost }));
   const retireFY = startFY + p.monthsWork / 12;
 
   let savingsBal = p.savings;
@@ -255,12 +284,13 @@ export function simulate(p, startFY) {
 
     ty.prev = cum;
 
-    const targetSpend = p.targetSpend / 4;
+    const targetSpend = spendingAt(spending, fq, p.targetSpend) / 4;
+    const moving = movingCostsForQuarter(movingCosts, fq);
     // House sale equity is part of total income so that the reported figures
     // reconcile: savings movement === totalIncome − totalOutgoings.
     const totalIncome =
       salaryIncome + pensionDrawn + statePensionIncome + savingsInterest + oneOff + houseSaleEquity;
-    const totalOutgoings = targetSpend + mortgage + rent + housePurchase + tax;
+    const totalOutgoings = targetSpend + mortgage + rent + housePurchase + moving + tax;
 
     savingsBal = savingsBal + totalIncome - totalOutgoings;
 
@@ -281,6 +311,7 @@ export function simulate(p, startFY) {
       mortgage,
       rent,
       housePurchase,
+      moving,
       targetSpend,
       taxableIncome,
       tax,

@@ -3,7 +3,7 @@
 import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
 
 export const STORAGE_KEY = 'retirementPlanner_saves';
-export const STORAGE_SCHEMA_VERSION = 3;
+export const STORAGE_SCHEMA_VERSION = 4;
 
 /**
  * Values shown by the original single drawdown fields in index.html. Used when
@@ -72,10 +72,45 @@ function hasPensionAccounts(value) {
   return PENSION_ACCOUNT_IDS.every(id => typeof value.rawValues?.[id] === 'string');
 }
 
-/** Validate the serialisable shape returned by the current snapshot. */
-export function validateFormSnapshot(value) {
+/** Schema-v3 snapshot: pension accounts, before the life-plan lists. */
+function validateFormSnapshotV3(value) {
   try {
     return validateFormSnapshotV2(value) && hasPensionAccounts(value);
+  } catch {
+    return false;
+  }
+}
+
+const isCurrency = value => value === 'GBP' || value === 'EUR';
+const isAnchor = (value, allowed) => typeof value === 'string' && allowed.includes(value);
+const DRAWDOWN_ANCHORS = ['custom', 'ukMove', 'statePension'];
+const SPENDING_ANCHORS = ['custom', 'ukMove', 'ukPurchase'];
+
+function isSpendingLine(value) {
+  return isRecord(value) &&
+    isAnchor(value.anchor, SPENDING_ANCHORS) &&
+    typeof value.year === 'string' &&
+    typeof value.quarter === 'string' &&
+    typeof value.amount === 'string' &&
+    isCurrency(value.currency);
+}
+
+function isMoveCost(value) {
+  return isRecord(value) &&
+    typeof value.description === 'string' &&
+    typeof value.amount === 'number' && Number.isFinite(value.amount) &&
+    isCurrency(value.currency);
+}
+
+/** Validate the serialisable shape returned by the current snapshot (schema v4). */
+export function validateFormSnapshot(value) {
+  try {
+    return validateFormSnapshotV3(value) &&
+      value.events.every(event => event.kind === 'cost' || event.kind === 'receipt') &&
+      value.drawdowns.every(line => isAnchor(line.anchor, DRAWDOWN_ANCHORS)) &&
+      Array.isArray(value.ukSpending) && value.ukSpending.every(isSpendingLine) &&
+      Array.isArray(value.ukMoveCosts) && value.ukMoveCosts.every(isMoveCost) &&
+      Array.isArray(value.purchaseMoveCosts) && value.purchaseMoveCosts.every(isMoveCost);
   } catch {
     return false;
   }
@@ -92,7 +127,12 @@ export function cloneFormSnapshot(value) {
     plainValues: { ...value.plainValues },
     selectValues: { ...value.selectValues },
     events: value.events.map(event => ({ ...event })),
-    drawdowns: value.drawdowns.map(line => ({ year: line.year, quarter: line.quarter, rate: line.rate })),
+    drawdowns: value.drawdowns.map(line => ({
+      anchor: line.anchor, year: line.year, quarter: line.quarter, rate: line.rate,
+    })),
+    ukSpending: value.ukSpending.map(line => ({ ...line })),
+    ukMoveCosts: value.ukMoveCosts.map(cost => ({ ...cost })),
+    purchaseMoveCosts: value.purchaseMoveCosts.map(cost => ({ ...cost })),
   };
 }
 
@@ -141,11 +181,65 @@ export function migrateSnapshotV2(value) {
   };
 }
 
+/**
+ * Convert a schema-v3 snapshot to the life-plan shape (schema v4). Pure; null
+ * for invalid input. The result simulates as before:
+ * - the explicit purchase date becomes a rental period after the sale (12
+ *   months when the old purchase date is blank or before the sale);
+ * - the single spend figure becomes NL spending plus one UK spending line from
+ *   the move with the same amount and currency;
+ * - drawdown lines keep their own dates (anchor 'custom');
+ * - signed one-off events become a cost or receipt with a positive amount;
+ * - moving-cost lists start empty.
+ */
+export function migrateSnapshotV3(value) {
+  if (!validateFormSnapshotV3(value)) return null;
+  const { housePurchaseYear, ...plainValues } = value.plainValues;
+  const { housePurchaseQ, ...selectValues } = value.selectValues;
+  const fieldCurrency = { ...value.fieldCurrency };
+  if (!fieldCurrency.targetSpend) fieldCurrency.targetSpend = 'GBP';
+
+  if (!Object.hasOwn(plainValues, 'rentMonths')) {
+    const saleFY = Number(plainValues.houseSaleYear) + Number(selectValues.houseSaleQ ?? '0');
+    const purchaseFY = Number(housePurchaseYear) + Number(housePurchaseQ ?? '0');
+    const months = Math.round((purchaseFY - saleFY) * 12);
+    const usable = String(housePurchaseYear ?? '').trim() !== ''
+      && String(plainValues.houseSaleYear ?? '').trim() !== ''
+      && Number.isFinite(months) && months >= 0;
+    plainValues.rentMonths = usable ? String(months) : '12';
+  }
+
+  return {
+    fieldCurrency,
+    rawValues: { ...value.rawValues },
+    plainValues,
+    selectValues,
+    events: value.events.map(event => ({
+      fractYear: event.fractYear,
+      amount: Math.abs(event.amount),
+      description: event.description,
+      currency: event.currency,
+      kind: event.amount < 0 ? 'cost' : 'receipt',
+    })),
+    drawdowns: value.drawdowns.map(line => ({
+      anchor: 'custom', year: line.year, quarter: line.quarter, rate: line.rate,
+    })),
+    ukSpending: [{
+      anchor: 'ukMove', year: '', quarter: '0',
+      amount: value.rawValues.targetSpend ?? '0', currency: fieldCurrency.targetSpend,
+    }],
+    ukMoveCosts: [],
+    purchaseMoveCosts: [],
+    ...(Object.hasOwn(value, 'savedAt') ? { savedAt: value.savedAt } : {}),
+  };
+}
+
 function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
   let current;
   if (sourceVersion === STORAGE_SCHEMA_VERSION) current = value;
-  else if (sourceVersion === 2) current = migrateSnapshotV2(value);
-  else current = migrateSnapshotV2(migrateSnapshotV1(value));
+  else if (sourceVersion === 3) current = migrateSnapshotV3(value);
+  else if (sourceVersion === 2) current = migrateSnapshotV3(migrateSnapshotV2(value));
+  else current = migrateSnapshotV3(migrateSnapshotV2(migrateSnapshotV1(value)));
   if (!current) return null;
   const snapshot = cloneFormSnapshot(current);
   if (!snapshot) return null;
@@ -169,7 +263,7 @@ export function migrateStorage(value) {
     if (!Object.hasOwn(value, 'version')) {
       source = value;
       sourceVersion = 1;
-    } else if (value.version === 1 || value.version === 2 || value.version === STORAGE_SCHEMA_VERSION) {
+    } else if ([1, 2, 3, STORAGE_SCHEMA_VERSION].includes(value.version)) {
       source = value.scenarios;
       sourceVersion = value.version;
     }

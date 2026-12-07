@@ -3,7 +3,7 @@
 
 const SUM_FIELDS = [
   'salaryIncome', 'pensionGrowth', 'pensionDrawn', 'statePensionIncome', 'savingsInterest',
-  'oneOff', 'houseSale', 'totalIncome', 'mortgage', 'rent', 'housePurchase',
+  'oneOff', 'houseSale', 'totalIncome', 'mortgage', 'rent', 'housePurchase', 'moving',
   'targetSpend', 'taxableIncome', 'tax', 'taxPensionIncome',
   'taxSavingsInterest', 'taxPsaUsed', 'taxBasic', 'taxHigher',
   'taxAdditional', 'totalOutgoings',

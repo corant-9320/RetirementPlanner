@@ -1,16 +1,24 @@
 /**
  * Drawdown lines list: rendering and state management.
  *
- * Each line holds raw UI strings ({year, quarter, rate}). A line's rate applies
- * from its start quarter until the next line (by date) starts. Before the
- * earliest line there is no drawdown; a 0% line pauses it.
+ * Each line holds raw UI strings ({anchor, year, quarter, rate}). A line starts
+ * at the UK move, at the owner's state pension date, or at its own date
+ * ('custom'). Its rate applies from that quarter until the next line starts.
+ * There is no drawdown before the earliest line, and lines may not start
+ * before the UK move (validated), so nothing is drawn while in NL.
  */
 
-const QUARTERS = [['Q1', '0'], ['Q2', '0.25'], ['Q3', '0.5'], ['Q4', '0.75']];
+import { buildLineStart, buildDelete } from './listControls.js';
+import { resolveLineStart } from './plan.js';
 
-/** The single line a new form starts with (the former drawdown field defaults). */
+export const DRAWDOWN_ANCHORS = Object.freeze(['ukMove', 'statePension', 'custom']);
+
+/** Lines a new form starts with: one from the UK move, one from state pension age. */
 export function defaultDrawdownLines() {
-  return [{ year: '2045', quarter: '0', rate: '5.0' }];
+  return [
+    { anchor: 'ukMove', year: '', quarter: '0', rate: '5.0' },
+    { anchor: 'statePension', year: '', quarter: '0', rate: '3.0' },
+  ];
 }
 
 /** Element ids for a line's controls, used to point validation errors at them. */
@@ -21,12 +29,13 @@ export function drawdownControlId(index, part) {
 /**
  * Render the drawdown lines into the given container element.
  * @param {HTMLElement} listEl - The container to render into
- * @param {Array} lines - Mutable array of {year, quarter, rate} strings
+ * @param {Array} lines - Mutable array of raw lines
  * @param {object} handlers
  * @param {Function} handlers.onChanged - Called after a line is added or removed
  * @param {Function} handlers.onOptimise - Called with a line index for "Find lowest"
+ * @param {Function} handlers.getDates - Returns the current plan dates
  */
-export function renderDrawdowns(listEl, lines, { onChanged, onOptimise }) {
+export function renderDrawdowns(listEl, lines, { onChanged, onOptimise, getDates }) {
   listEl.replaceChildren();
 
   lines.forEach((line, i) => {
@@ -34,30 +43,16 @@ export function renderDrawdowns(listEl, lines, { onChanged, onOptimise }) {
     const row = document.createElement('div');
     row.className = 'drawdown-row';
 
-    // Start year + quarter
-    const yqWrap = document.createElement('div');
-    yqWrap.className = 'yq-wrap';
-    const yrInp = document.createElement('input');
-    yrInp.className = 'plain';
-    yrInp.type = 'number';
-    yrInp.id = drawdownControlId(i, 'year');
-    yrInp.value = line.year;
-    yrInp.placeholder = 'Year';
-    yrInp.setAttribute('aria-label', `Drawdown line ${n} start year`);
-    yrInp.addEventListener('change', () => { line.year = yrInp.value; });
-
-    const qSel = document.createElement('select');
-    qSel.id = drawdownControlId(i, 'quarter');
-    qSel.setAttribute('aria-label', `Drawdown line ${n} start quarter`);
-    QUARTERS.forEach(([label, val]) => {
-      const o = document.createElement('option');
-      o.value = val;
-      o.textContent = label;
-      if (val === line.quarter) o.selected = true;
-      qSel.appendChild(o);
+    const start = buildLineStart(line, {
+      ids: {
+        anchor: drawdownControlId(i, 'anchor'),
+        year: drawdownControlId(i, 'year'),
+        quarter: drawdownControlId(i, 'quarter'),
+      },
+      label: `Drawdown line ${n}`,
+      anchors: DRAWDOWN_ANCHORS,
+      getDates,
     });
-    qSel.addEventListener('change', () => { line.quarter = qSel.value; });
-    yqWrap.append(yrInp, qSel);
 
     // Annual rate + optimiser
     const rateWrap = document.createElement('div');
@@ -81,36 +76,35 @@ export function renderDrawdowns(listEl, lines, { onChanged, onOptimise }) {
     opt.addEventListener('click', () => onOptimise(i));
     rateWrap.append(rateInp, opt);
 
-    // Delete
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'btn-sm btn-del';
-    del.textContent = '\u2715';
-    del.setAttribute('aria-label', `Delete drawdown line ${n}`);
-    del.addEventListener('click', () => {
+    const del = buildDelete(`Delete drawdown line ${n}`, () => {
       lines.splice(i, 1);
       onChanged();
     });
 
-    row.append(yqWrap, rateWrap, del);
+    row.append(start, rateWrap, del);
     listEl.appendChild(row);
   });
 }
 
 /**
- * Append a line starting a year after the latest existing start (same quarter
- * and rate), or the default line when the list is empty.
+ * Append a dated line a year after the latest existing start (same quarter
+ * and rate), or the default UK-move line when the list is empty.
  */
-export function addDrawdown(lines, onChanged) {
+export function addDrawdown(lines, onChanged, dates) {
   const dated = lines
-    .filter(line => String(line.year).trim() !== '')
-    .map(line => ({ line, fy: Number(line.year) + Number(line.quarter) }))
+    .map(line => ({ line, fy: resolveLineStart(line, dates) }))
     .filter(entry => Number.isFinite(entry.fy));
   if (dated.length === 0) {
     lines.push(defaultDrawdownLines()[0]);
   } else {
-    const latest = dated.reduce((a, b) => (b.fy > a.fy ? b : a)).line;
-    lines.push({ year: String(Number(latest.year) + 1), quarter: latest.quarter, rate: latest.rate });
+    const latest = dated.reduce((a, b) => (b.fy > a.fy ? b : a));
+    const year = Math.floor(latest.fy);
+    lines.push({
+      anchor: 'custom',
+      year: String(year + 1),
+      quarter: String(Math.round((latest.fy - year) * 4) / 4),
+      rate: latest.line.rate,
+    });
   }
   onChanged();
 }

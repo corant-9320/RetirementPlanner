@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   simulate, eventsForQuarter, statePensionForQuarter, taxYearForQuarter,
-  drawdownSchedule, drawdownRateAt,
+  drawdownSchedule, drawdownRateAt, spendingSchedule, spendingAt, movingCostsForQuarter,
 } from '../src/simulation.js';
 import { aggregateAnnual } from '../src/annual.js';
 
@@ -151,4 +151,47 @@ test('pension growth and withdrawals explain every change in the pot', () => {
     close(year.pensionEnd, year.pensionStart + year.pensionGrowth - year.pensionDrawn, 1e-6);
     if (i > 0) close(year.pensionStart, annual[i - 1].pensionEnd);
   }
+});
+
+test('NL spending applies until the first UK spending line, then each line until the next', () => {
+  const schedule = spendingSchedule([{ startFY: 2027, amount: 30000 }, { startFY: 2026.5, amount: 20000 }]);
+  assert.deepEqual(schedule.map(line => line.startFY), [2026.5, 2027]);
+  assert.equal(spendingAt(schedule, 2026.25, 40000), 40000);
+  assert.equal(spendingAt(schedule, 2026.5, 40000), 20000);
+  assert.equal(spendingAt(schedule, 2026.75, 40000), 20000);
+  assert.equal(spendingAt(schedule, 2027, 40000), 30000);
+  assert.equal(spendingAt([], 2030, 40000), 40000);
+
+  const results = simulate(params({
+    targetSpend: 40000, endFY: 2027.25,
+    ukSpending: [{ startFY: 2026.5, amount: 20000 }, { startFY: 2027, amount: 30000 }],
+  }), 2026);
+  assert.deepEqual(results.map(r => r.targetSpend), [10000, 10000, 5000, 5000, 7500, 7500]);
+  const annual = aggregateAnnual(results);
+  assert.equal(annual[0].targetSpend, 30000);
+});
+
+test('moving costs are outgoings in their own quarter only and reconcile', () => {
+  const costs = [
+    { fractYear: 2026.5, amount: 8000, description: 'Removals' },
+    { fractYear: 2026.5, amount: 2000, description: 'Flights' },
+    { fractYear: 2027, amount: 1500, description: 'Van' },
+  ];
+  assert.equal(movingCostsForQuarter(costs, 2026.5), 10000);
+  assert.equal(movingCostsForQuarter(costs, 2026.75), 0);
+  assert.equal(movingCostsForQuarter(undefined, 2026.5), 0);
+
+  const p = params({ savings: 50000, movingCosts: costs, endFY: 2027.25 });
+  const results = simulate(p, 2026);
+  assert.deepEqual(results.map(r => r.moving), [0, 0, 10000, 0, 1500, 0]);
+  let opening = p.savings;
+  for (const r of results) {
+    close(r.savingsEnd, opening + r.totalIncome - r.totalOutgoings);
+    close(r.totalOutgoings, r.targetSpend + r.mortgage + r.rent + r.housePurchase + r.moving + r.tax);
+    opening = r.savingsEnd;
+  }
+  close(results.at(-1).savingsEnd, 50000 - 11500);
+  assert.deepEqual(aggregateAnnual(results).map(a => a.moving), [10000, 1500]);
+  // The caller's list is not modified.
+  assert.equal(costs[0].amount, 8000);
 });

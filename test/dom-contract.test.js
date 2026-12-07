@@ -20,6 +20,9 @@ test('application shell contains required accessible output and workflow targets
     'events-list', 'form-errors', 'warnings', 'nw-chart', 'chart-summary',
     'results', 'save-status', 'save-select', 'btn-run', 'btn-save', 'btn-delete',
     'btn-undo', 'btn-redo',
+    'spending-list', 'btn-add-spending', 'uk-move-costs-list', 'btn-add-uk-move-cost',
+    'purchase-move-costs-list', 'btn-add-purchase-move-cost', 'drawdowns-list', 'btn-add-drawdown',
+    'derived-salary', 'derived-sale', 'derived-rent', 'derived-purchase-date',
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
@@ -31,4 +34,14 @@ test('application shell contains required accessible output and workflow targets
   assert.doesNotMatch(html, /Protected by IP lock/i);
   assert.match(html, /id=["']auto-refresh["']/);
   assert.match(html, /Auto-refresh/);
+});
+
+test('the panel follows the life plan: NL, move, renting, purchase, spending, ad hoc, pensions, tax', () => {
+  const order = ['id="salary"', 'id="houseSaleYear"', 'id="rentMonths"', 'id="housePurchasePrice"',
+    'id="spending-list"', 'id="events-list"', 'id="drawdowns-list"', 'id="spUser"', 'id="taxPayers"'];
+  const positions = order.map(marker => html.indexOf(marker));
+  positions.forEach((position, i) => assert.ok(position > 0, order[i]));
+  assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+  // The purchase date is derived, not entered.
+  assert.doesNotMatch(html, /id=["']housePurchaseYear["']/);
 });

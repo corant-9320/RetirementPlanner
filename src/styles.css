@@ -92,10 +92,24 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .pension-account-row input:focus { outline: none; border-color: #1a6eb5; background: #fff; box-shadow: 0 0 0 2px rgba(26,110,181,.12); }
 
 /* ── One-off events ── */
-.event-row { display: grid; grid-template-columns: 112px 1fr 112px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.event-row { display: grid; grid-template-columns: 100px 74px 1fr 112px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 /* ── Drawdown lines ── */
-.drawdown-row, .drawdown-head { display: grid; grid-template-columns: 1fr 1fr 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
-.drawdown-head { font-size: 10px; color: #666; margin-top: 4px; }
+.drawdown-row, .spending-row, .line-head { display: grid; grid-template-columns: 1.3fr 1fr 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.line-head { font-size: 10px; color: #666; margin-top: 4px; }
+.line-start { display: flex; gap: 4px; min-width: 0; }
+.line-start .anchor-select, .kind-select { padding: 3px 4px; border: 1px solid #ccc; border-radius: 3px; font-size: 10px; background: #fafafa; color: #444; min-width: 0; }
+.line-start .anchor-select { flex: 0 0 92px; }
+.line-start .yq-wrap { flex: 1; min-width: 0; }
+.yq-wrap input:disabled, .yq-wrap select:disabled { background: #f0f2f5; color: #555; cursor: default; }
+.cost-row { display: grid; grid-template-columns: 1fr 130px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+/* ── Life-plan stages and derived values ── */
+.stage { display: inline-block; min-width: 14px; padding: 0 3px; margin-right: 3px; border-radius: 7px; background: #1a6eb5; color: #fff; text-align: center; letter-spacing: 0; }
+.label-note { font-weight: 400; font-size: 9px; color: #888; }
+.list-head { font-size: 10px; font-weight: 600; color: #444; margin: 6px 0 3px; }
+.derived { font-size: 10px; color: #1a5a2a; background: #f1f8f2; border-left: 2px solid #7bb68a; padding: 3px 6px; margin: 3px 0 4px; line-height: 1.4; }
+.derived:empty { display: none; }
+.derived-inline { font-size: 10px; color: #1a5a2a; margin-left: 6px; }
+.derived-value { display: block; padding: 3px 6px; border: 1px dashed #b9cdb9; border-radius: 3px; font-size: 11px; background: #f1f8f2; color: #1a5a2a; min-height: 22px; }
 .drawdown-note { font-size: 10px; color: #777; margin: 4px 0 0; }
 .btn-sm { background: none; border: 1px solid #ccc; border-radius: 3px; cursor: pointer; font-size: 10px; padding: 3px 6px; color: #555; }
 .btn-sm:hover { background: #f0f0f0; }
@@ -163,6 +177,7 @@ th.year-heading { text-align: left; }
 
 @media (max-width: 560px) {
   #left-inner { padding: 12px; }
+  .run-bar { margin: 0 -12px; padding: 6px 12px; }
   #save-bar { align-items: stretch; }
   #save-bar input[type=text], #save-bar select { min-width: calc(50% - 4px); font-size: 12px; }
   .sbar-btn { font-size: 11px; min-height: 32px; }
@@ -171,8 +186,12 @@ th.year-heading { text-align: left; }
   .sp-row { grid-template-columns: 1fr; }
   .sp-label { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
   .event-row { grid-template-columns: 1fr 28px; gap: 6px; padding: 8px 0; border-bottom: 1px solid #eee; }
-  .event-row .yq-wrap, .event-row > input, .event-row .money-wrap { grid-column: 1; }
-  .event-row .btn-del { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
+  .event-row .yq-wrap, .event-row > input, .event-row > select, .event-row .money-wrap { grid-column: 1; }
+  .event-row .btn-del { grid-column: 2; grid-row: 1 / span 4; align-self: stretch; }
+  .drawdown-row, .spending-row { grid-template-columns: 1fr 28px; }
+  .drawdown-row > :not(.btn-del), .spending-row > :not(.btn-del) { grid-column: 1; }
+  .drawdown-row .btn-del, .spending-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+  .line-head { display: none; }
   #nw-chart { height: 220px; }
   td, th { padding: 6px 6px; }
 }

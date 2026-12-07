@@ -145,6 +145,60 @@ export function validateParams(params, { startFY } = {}) {
     }
   }
 
+  // Life plan: rental period, NL-only time before the UK move, UK spending
+  // lines and moving costs.
+  if (params.rentMonths != null) {
+    if (!isFiniteNumber(params.rentMonths)) add('rentMonths', 'must be a finite number');
+    else if (params.rentMonths < 0) add('rentMonths', 'must be nonnegative');
+    else if (params.rentMonths % 3 !== 0) add('rentMonths', 'must be a whole number of quarters (a multiple of 3 months)');
+  }
+  const moveFY = isFiniteNumber(params.houseSaleFY) ? params.houseSaleFY : null;
+  if (moveFY !== null && Array.isArray(params.drawdowns)) {
+    params.drawdowns.forEach((line, index) => {
+      if (line && isFiniteNumber(line.startFY) && line.startFY < moveFY - 1e-9) {
+        add(`drawdowns[${index}].startFY`, 'must not start before the UK move (no drawdown while in NL)');
+      }
+    });
+  }
+  if (params.ukSpending != null && !Array.isArray(params.ukSpending)) {
+    add('ukSpending', 'must be an array');
+  } else {
+    const starts = new Map();
+    (params.ukSpending || []).forEach((line, index) => {
+      const field = `ukSpending[${index}]`;
+      if (!line || typeof line !== 'object' || Array.isArray(line)) {
+        add(field, 'must be an object');
+        return;
+      }
+      if (!isFiniteNumber(line.startFY)) add(`${field}.startFY`, 'must be a finite number');
+      else if (!quarterAligned(line.startFY)) add(`${field}.startFY`, 'must be aligned to a calendar quarter');
+      else if (moveFY !== null && line.startFY < moveFY - 1e-9) {
+        add(`${field}.startFY`, 'must not start before the UK move');
+      } else {
+        const key = Math.round(line.startFY * 4);
+        if (starts.has(key)) add(`${field}.startFY`, `starts in the same quarter as UK spending line ${starts.get(key) + 1}`);
+        else starts.set(key, index);
+      }
+      if (!isFiniteNumber(line.amount)) add(`${field}.amount`, 'must be a finite number');
+      else if (line.amount < 0) add(`${field}.amount`, 'must be nonnegative');
+    });
+  }
+  if (params.movingCosts != null && !Array.isArray(params.movingCosts)) {
+    add('movingCosts', 'must be an array');
+  } else {
+    (params.movingCosts || []).forEach((cost, index) => {
+      const field = `movingCosts[${index}]`;
+      if (!cost || typeof cost !== 'object' || Array.isArray(cost)) {
+        add(field, 'must be an object');
+        return;
+      }
+      if (!isFiniteNumber(cost.fractYear)) add(`${field}.fractYear`, 'must be a finite number');
+      else if (!quarterAligned(cost.fractYear)) add(`${field}.fractYear`, 'must be aligned to a calendar quarter');
+      if (!isFiniteNumber(cost.amount)) add(`${field}.amount`, 'must be a finite number');
+      else if (cost.amount < 0) add(`${field}.amount`, 'must be nonnegative');
+    });
+  }
+
   if (!Array.isArray(params.events)) {
     add('events', 'must be an array');
   } else {

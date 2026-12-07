@@ -4,6 +4,7 @@
 
 import { formatMoney, currentFractYear } from './utils.js';
 import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
+import { strictNumber, planDates, resolveLineStart } from './plan.js';
 
 // ── Currency state ──────────────────────────────
 const fieldCurrency = {};
@@ -84,12 +85,6 @@ export function initCurrencyToggles() {
 }
 
 // ── DOM readers ─────────────────────────────────
-function strictNumber(value) {
-  const text = String(value).trim();
-  if (!text) return NaN;
-  const number = Number(text);
-  return Number.isFinite(number) ? number : NaN;
-}
 
 function strictMoney(value) {
   return strictNumber(String(value).replace(/,/g, ''));
@@ -137,6 +132,21 @@ function readYQ(yearId, qId) {
   return readPlain(yearId) + strictNumber(document.getElementById(qId)?.value ?? '');
 }
 
+
+/** Exchange rate as entered (NaN when blank). */
+export function readEurGbp() {
+  return eurGbpRate();
+}
+
+/** Plan milestones from the form: UK move, UK purchase, state pension (You 1). */
+export function readPlanDates() {
+  return planDates({
+    houseSaleFY: readYQ('houseSaleYear', 'houseSaleQ'),
+    rentMonths: readPlain('rentMonths'),
+    spUserFY: readYQ('spUserYear', 'spUserQ'),
+  });
+}
+
 // ── Declarative form field registry ─────────────
 // Add every persisted form control here so snapshots and restore stay aligned.
 export const FIELD_SCHEMA = Object.freeze([
@@ -148,30 +158,108 @@ export const FIELD_SCHEMA = Object.freeze([
   ...[
     'eurGbp', 'monthsWork', 'savingsRate', 'borrowRate', 'pensionRate',
     'spIncrease', 'houseGrowth', 'spUserYear', 'spUser2Year', 'spSpouseYear',
-    'houseSaleYear', 'housePurchaseYear',
+    'houseSaleYear', 'rentMonths',
     'taxPayers', 'taxAllowance', 'taxBasicLimit', 'taxHigherLimit',
     'taxBasicRate', 'taxHigherRate', 'taxAddRate', 'pensionTaxFree',
     'taxSavingsStartBand',
   ].map(id => ({ id, kind: 'plain' })),
   ...[
-    'spUserQ', 'spUser2Q', 'spSpouseQ', 'houseSaleQ', 'housePurchaseQ',
+    'spUserQ', 'spUser2Q', 'spSpouseQ', 'houseSaleQ',
   ].map(id => ({ id, kind: 'select' })),
 ]);
 
+// ── List snapshots (raw UI values) ──────────────
 /** Detached copy of raw drawdown-line UI values. */
 export function cloneDrawdownLines(lines) {
   return (lines || []).map(line => ({
+    anchor: String(line.anchor ?? 'custom'),
     year: String(line.year ?? ''),
     quarter: String(line.quarter ?? '0'),
     rate: String(line.rate ?? ''),
   }));
 }
 
-/** Convert raw drawdown-line UI values to domain lines ({startFY, rate}). */
-export function drawdownParams(lines) {
+/** Detached copy of raw UK spending-line UI values. */
+export function cloneSpendingLines(lines) {
+  return (lines || []).map(line => ({
+    anchor: String(line.anchor ?? 'custom'),
+    year: String(line.year ?? ''),
+    quarter: String(line.quarter ?? '0'),
+    amount: String(line.amount ?? ''),
+    currency: line.currency === 'EUR' ? 'EUR' : 'GBP',
+  }));
+}
+
+/** Detached copy of a moving-cost list. */
+export function cloneMoveCosts(costs) {
+  return (costs || []).map(cost => ({
+    description: String(cost.description ?? ''),
+    amount: cost.amount,
+    currency: cost.currency === 'EUR' ? 'EUR' : 'GBP',
+  }));
+}
+
+/** Detached copy of ad hoc entries. */
+export function cloneEvents(events) {
+  return (events || []).map(event => ({
+    fractYear: event.fractYear,
+    amount: event.amount,
+    description: String(event.description ?? ''),
+    currency: event.currency === 'EUR' ? 'EUR' : 'GBP',
+    kind: event.kind === 'receipt' ? 'receipt' : 'cost',
+  }));
+}
+
+/** Detached copies of every list held outside the registered fields. */
+export function cloneLists(lists) {
+  return {
+    events: cloneEvents(lists?.events),
+    drawdowns: cloneDrawdownLines(lists?.drawdowns),
+    ukSpending: cloneSpendingLines(lists?.ukSpending),
+    ukMoveCosts: cloneMoveCosts(lists?.ukMoveCosts),
+    purchaseMoveCosts: cloneMoveCosts(lists?.purchaseMoveCosts),
+  };
+}
+
+// ── Raw lists → domain values ───────────────────
+const toGbp = (amount, currency, eurGbp) => (currency === 'EUR' ? amount * eurGbp : amount);
+
+/** Convert raw drawdown lines to domain lines ({startFY, rate}). */
+export function drawdownParams(lines, dates) {
   return cloneDrawdownLines(lines).map(line => ({
-    startFY: strictNumber(line.year) + strictNumber(line.quarter),
+    startFY: resolveLineStart(line, dates),
     rate: strictNumber(line.rate) / 100,
+  }));
+}
+
+/** Convert raw UK spending lines to domain lines ({startFY, amount} in GBP). */
+export function spendingParams(lines, dates, eurGbp) {
+  return cloneSpendingLines(lines).map(line => ({
+    startFY: resolveLineStart(line, dates),
+    amount: toGbp(strictNumber(line.amount.replace(/,/g, '')), line.currency, eurGbp),
+  }));
+}
+
+/** Date both moving-cost lists by their move and convert them to GBP. */
+export function movingCostParams(ukMoveCosts, purchaseMoveCosts, dates, eurGbp) {
+  const dated = (costs, fractYear, fallback) => cloneMoveCosts(costs).map(cost => ({
+    fractYear,
+    amount: toGbp(Number.isFinite(cost.amount) ? cost.amount : NaN, cost.currency, eurGbp),
+    description: cost.description || fallback,
+  }));
+  return [
+    ...dated(ukMoveCosts, dates.ukMove, 'Move to UK'),
+    ...dated(purchaseMoveCosts, dates.ukPurchase, 'Move into UK house'),
+  ];
+}
+
+/** Signed domain events: costs negative, receipts positive. */
+export function eventParams(events) {
+  return cloneEvents(events).map(event => ({
+    fractYear: event.fractYear,
+    amount: event.kind === 'cost' ? -Math.abs(event.amount) : Math.abs(event.amount),
+    description: event.description,
+    currency: event.currency,
   }));
 }
 
@@ -192,28 +280,27 @@ function fieldValues(ids) {
 /**
  * Capture the full form state as a plain, JSON-serialisable snapshot.
  * Uses the same shape as saved scenarios, so restoreForm() can apply it directly.
- * @param {Array} events - Current one-off events array
- * @param {Array} drawdowns - Current raw drawdown lines ({year, quarter, rate} strings)
+ * @param {{events:Array, drawdowns:Array, ukSpending:Array, ukMoveCosts:Array, purchaseMoveCosts:Array}} lists
  */
-export function snapshotForm(events, drawdowns) {
+export function snapshotForm(lists) {
   return {
     fieldCurrency: Object.assign({}, fieldCurrency),
     rawValues: fieldValues(MONEY_FIELDS),
     plainValues: fieldValues(PLAIN_FIELDS),
     selectValues: fieldValues(SELECT_FIELDS),
-    events: events.map(e => Object.assign({}, e)),
-    drawdowns: cloneDrawdownLines(drawdowns),
+    ...cloneLists(lists),
   };
 }
 
 /**
  * Read all form parameters into a plain object suitable for simulate().
- * @param {Array} events - Current one-off events array
- * @param {Array} drawdowns - Current raw drawdown lines
+ * @param {{events:Array, drawdowns:Array, ukSpending:Array, ukMoveCosts:Array, purchaseMoveCosts:Array}} lists
  */
-export function readParams(events, drawdowns) {
+export function readParams(lists) {
+  const eurGbp = eurGbpRate();
+  const dates = readPlanDates();
   return {
-    eurGbp: eurGbpRate(),
+    eurGbp,
     salary: readMoney('salary'),
     monthsWork: readPlain('monthsWork'),
     savings: readMoney('savings'),
@@ -221,7 +308,7 @@ export function readParams(events, drawdowns) {
     borrowRate: readPlain('borrowRate') / 100,
     pension: PENSION_ACCOUNT_IDS.reduce((sum, id) => sum + readMoneyOrZero(id), 0),
     pensionRate: readPlain('pensionRate') / 100,
-    drawdowns: drawdownParams(drawdowns),
+    drawdowns: drawdownParams(lists.drawdowns, dates),
     spUser: readMoney('spUser'),
     spUserFY: readYQ('spUserYear', 'spUserQ'),
     spUser2: readMoney('spUser2'),
@@ -234,11 +321,14 @@ export function readParams(events, drawdowns) {
     mortgageRem: readMoney('mortgageRem'),
     mortgagePay: readMoney('mortgagePay'),
     mortgageCapital: readMoney('mortgageCapital'),
-    houseSaleFY: readYQ('houseSaleYear', 'houseSaleQ'),
+    houseSaleFY: dates.ukMove,
+    rentMonths: readPlain('rentMonths'),
     rentMonthly: readMoney('rentMonthly'),
-    housePurchaseFY: readYQ('housePurchaseYear', 'housePurchaseQ'),
+    housePurchaseFY: dates.ukPurchase,
     housePurchasePrice: readMoney('housePurchasePrice'),
     targetSpend: readMoney('targetSpend'),
+    ukSpending: spendingParams(lists.ukSpending, dates, eurGbp),
+    movingCosts: movingCostParams(lists.ukMoveCosts, lists.purchaseMoveCosts, dates, eurGbp),
     taxPayers: readPlain('taxPayers'),
     pensionTaxFree: readPlain('pensionTaxFree') / 100,
     taxBands: {
@@ -250,16 +340,17 @@ export function readParams(events, drawdowns) {
       additionalRate: readPlain('taxAddRate') / 100,
       savingsStartBand: readPlain('taxSavingsStartBand'),
     },
-    events: events.map(event => Object.assign({}, event)),
+    events: eventParams(lists.events),
   };
 }
 
 /**
  * Restore form state from a saved scenario object.
  * @param {object} saved - The scenario data from storage
- * @param {Function} onEventsRestored - Callback receiving (events, drawdowns) arrays
+ * @param {Function} onListsRestored - Callback receiving detached lists
+ *   ({events, drawdowns, ukSpending, ukMoveCosts, purchaseMoveCosts})
  */
-export function restoreForm(saved, onEventsRestored) {
+export function restoreForm(saved, onListsRestored) {
   const snapshot = saved || {};
 
   // Plain inputs
@@ -289,9 +380,11 @@ export function restoreForm(saved, onEventsRestored) {
     if (toggle) updateToggleState(toggle, cur);
   });
 
-  // Events
-  const events = (snapshot.events || []).map(e =>
-    Object.assign({ fractYear: currentFractYear(), amount: 0, description: '', currency: 'GBP' }, e)
-  );
-  onEventsRestored(events, cloneDrawdownLines(snapshot.drawdowns));
+  const lists = cloneLists(snapshot);
+  lists.events = lists.events.map(event => ({
+    ...event,
+    fractYear: event.fractYear ?? currentFractYear(),
+    amount: event.amount ?? 0,
+  }));
+  onListsRestored(lists);
 }

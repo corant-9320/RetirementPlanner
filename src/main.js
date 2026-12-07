@@ -3,7 +3,7 @@
  * Wires together form, simulation, rendering, storage, and events modules.
  */
 
-import { currentFractYear, fmtYQ } from './utils.js';
+import { currentFractYear, fmtYQ, gbp } from './utils.js';
 import { validateParams } from './validation.js';
 import { simulate } from './simulation.js';
 import { findMinimumDrawdown } from './optimise.js';
@@ -18,9 +18,14 @@ import {
   updatePensionTotal,
   restoreForm,
   snapshotForm,
+  readPlanDates,
+  readEurGbp,
 } from './form.js';
-import { renderEvents, addEvent } from './events.js';
+import { renderEvents, addEvent, eventControlId } from './events.js';
 import { renderDrawdowns, addDrawdown, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
+import { renderSpending, addSpending, defaultSpendingLines, spendingControlId } from './spending.js';
+import { renderMoveCosts, addMoveCost, moveCostsTotal, moveCostControlId } from './moveCosts.js';
+import { refreshAnchoredDates } from './listControls.js';
 import { renderResults } from './render.js';
 import { createHistory } from './history.js';
 import {
@@ -34,6 +39,9 @@ import {
 const state = {
   events: [],
   drawdowns: defaultDrawdownLines(),
+  ukSpending: defaultSpendingLines(),
+  ukMoveCosts: [],
+  purchaseMoveCosts: [],
   expandedYears: new Set(),
   lastResults: null,
   lastParams: null,
@@ -43,6 +51,19 @@ const state = {
 // ── DOM references ──────────────────────────────
 const eventsListEl = document.getElementById('events-list');
 const drawdownsListEl = document.getElementById('drawdowns-list');
+const spendingListEl = document.getElementById('spending-list');
+const ukMoveCostsListEl = document.getElementById('uk-move-costs-list');
+const purchaseMoveCostsListEl = document.getElementById('purchase-move-costs-list');
+const formGridEl = document.getElementById('form-grid');
+
+/** The list state held outside the registered form fields. */
+const lists = () => ({
+  events: state.events,
+  drawdowns: state.drawdowns,
+  ukSpending: state.ukSpending,
+  ukMoveCosts: state.ukMoveCosts,
+  purchaseMoveCosts: state.purchaseMoveCosts,
+});
 const saveSelectEl = document.getElementById('save-select');
 const saveNameEl = document.getElementById('save-name');
 const saveStatusEl = document.getElementById('save-status');
@@ -66,7 +87,7 @@ const VALIDATION_FIELD_IDS = {
   spUser2FY: 'spUser2Year',
   spSpouseFY: 'spSpouseYear',
   houseSaleFY: 'houseSaleYear',
-  housePurchaseFY: 'housePurchaseYear',
+  housePurchaseFY: 'rentMonths',
   'taxBands.personalAllowance': 'taxAllowance',
   'taxBands.basicLimit': 'taxBasicLimit',
   'taxBands.higherLimit': 'taxHigherLimit',
@@ -76,10 +97,35 @@ const VALIDATION_FIELD_IDS = {
   'taxBands.savingsStartBand': 'taxSavingsStartBand',
 };
 
+/** Anchored lines point errors about their start at the anchor select. */
+function startPart(line) {
+  return line && line.anchor && line.anchor !== 'custom' ? 'anchor' : 'year';
+}
+
 function controlIdFor(field) {
-  const line = /^drawdowns\[(\d+)\]\.(startFY|rate)$/.exec(field || '');
-  if (line) return drawdownControlId(Number(line[1]), line[2] === 'rate' ? 'rate' : 'year');
+  const text = field || '';
+  const line = /^drawdowns\[(\d+)\]\.(startFY|rate)$/.exec(text);
+  if (line) {
+    const i = Number(line[1]);
+    return drawdownControlId(i, line[2] === 'rate' ? 'rate' : startPart(state.drawdowns[i]));
+  }
   if (field === 'drawdowns') return 'btn-add-drawdown';
+  const spend = /^ukSpending\[(\d+)\]\.(startFY|amount)$/.exec(text);
+  if (spend) {
+    const i = Number(spend[1]);
+    return spendingControlId(i, spend[2] === 'amount' ? 'amount' : startPart(state.ukSpending[i]));
+  }
+  const move = /^movingCosts\[(\d+)\]/.exec(text);
+  if (move) {
+    const i = Number(move[1]);
+    const nUk = state.ukMoveCosts.length;
+    if (/\.fractYear$/.test(text)) return i < nUk ? 'houseSaleYear' : 'rentMonths';
+    return i < nUk
+      ? moveCostControlId('uk-move-cost', i, 'amount')
+      : moveCostControlId('purchase-move-cost', i - nUk, 'amount');
+  }
+  const event = /^events\[(\d+)\]\.(fractYear|amount)$/.exec(text);
+  if (event) return eventControlId(Number(event[1]), event[2]);
   return VALIDATION_FIELD_IDS[field] || field;
 }
 
@@ -116,7 +162,7 @@ function showValidationErrors(errors) {
 
 function validatedParams() {
   const startFY = currentFractYear();
-  const params = readParams(state.events, state.drawdowns);
+  const params = readParams(lists());
   const errors = validateParams(params, { startFY });
   showValidationErrors(errors);
   return errors.length ? null : { params, startFY };
@@ -130,47 +176,86 @@ initFormAccessibility();
 initCurrencyToggles();
 initPensionAccounts();
 
-// ── Events list helper ──────────────────────────
-function reRenderEvents() {
-  renderEvents(eventsListEl, state.events, onEventsMutated);
+// ── Derived plan values ─────────────────────────
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
 }
 
-/** Events added/removed: re-render and record an undo step. */
-function onEventsMutated() {
-  reRenderEvents();
+const fmtDate = fy => (Number.isFinite(fy) ? fmtYQ(fy) : '?');
+
+/** Refresh every value derived from the plan inputs (dates, totals). */
+function refreshDerived() {
+  const dates = readPlanDates();
+  refreshAnchoredDates(formGridEl, dates);
+
+  const months = Number(document.getElementById('monthsWork').value);
+  if (Number.isFinite(months) && months > 0) {
+    const retireFY = currentFractYear() + months / 12;
+    setText('derived-salary', `Salary until ${fmtDate(Math.ceil(retireFY * 4) / 4 - 0.25)} (the last quarter is part-paid if the months do not end on a quarter).`);
+  } else {
+    setText('derived-salary', 'No salary: already stopped working.');
+  }
+
+  const rentMonths = Number(document.getElementById('rentMonths').value);
+  setText('derived-rent', Number.isFinite(rentMonths) && rentMonths > 0
+    ? `Renting from ${fmtDate(dates.ukMove)} until the purchase in ${fmtDate(dates.ukPurchase)}.`
+    : 'No rental period: the UK house is bought at the move.');
+  setText('derived-purchase-date', fmtDate(dates.ukPurchase));
+
+  const eurGbp = readEurGbp();
+  const total = (costs, label) => (costs.length
+    ? `Total ${gbp(moveCostsTotal(costs, Number.isFinite(eurGbp) ? eurGbp : 0))} in ${label}`
+    : '');
+  setText('derived-uk-move-total', total(state.ukMoveCosts, fmtDate(dates.ukMove)));
+  setText('derived-purchase-move-total', total(state.purchaseMoveCosts, fmtDate(dates.ukPurchase)));
+}
+
+/** After a run, show the net equity the NL sale released. */
+function showSaleEquity(results) {
+  const sale = results.find(result => result.houseSale !== 0);
+  setText('derived-sale', sale
+    ? `Net equity released at the sale in ${fmtYQ(sale.fq)}: ${gbp(sale.houseSale)} (house value less remaining mortgage).`
+    : 'The NL house is sold at the move; the mortgage is repaid from the proceeds.');
+}
+
+// ── List editors ────────────────────────────────
+/** A list was added to or removed from: re-render, record an undo step. */
+function onListMutated() {
+  renderLists();
   paramHistory.record();
   scheduleAutoRefresh();
 }
 
-// ── Drawdown lines helper ───────────────────────
-function reRenderDrawdowns() {
+function renderLists() {
+  renderEvents(eventsListEl, state.events, onListMutated);
   renderDrawdowns(drawdownsListEl, state.drawdowns, {
-    onChanged: onDrawdownsMutated,
+    onChanged: onListMutated,
     onOptimise: optimiseDrawdownLine,
+    getDates: readPlanDates,
   });
-}
-
-/** Drawdown lines added/removed: re-render and record an undo step. */
-function onDrawdownsMutated() {
-  reRenderDrawdowns();
-  paramHistory.record();
-  scheduleAutoRefresh();
+  renderSpending(spendingListEl, state.ukSpending, { onChanged: onListMutated, getDates: readPlanDates });
+  renderMoveCosts(ukMoveCostsListEl, state.ukMoveCosts, {
+    list: 'uk-move-cost', label: 'UK move cost', onChanged: onListMutated,
+  });
+  renderMoveCosts(purchaseMoveCostsListEl, state.purchaseMoveCosts, {
+    list: 'purchase-move-cost', label: 'Purchase move cost', onChanged: onListMutated,
+  });
+  refreshDerived();
 }
 
 /** Apply restored list state (from history or a loaded scenario). */
-function applyRestoredLists(restoredEvents, restoredDrawdowns) {
-  state.events = restoredEvents;
-  state.drawdowns = restoredDrawdowns;
-  reRenderEvents();
-  reRenderDrawdowns();
+function applyRestoredLists(restored) {
+  Object.assign(state, restored);
+  renderLists();
   updatePensionTotal();
 }
 
-reRenderDrawdowns();
+renderLists();
 
 // ── Undo / redo history ─────────────────────────
 const paramHistory = createHistory({
-  capture: () => snapshotForm(state.events, state.drawdowns),
+  capture: () => snapshotForm(lists()),
   apply: snap => {
     restoreForm(snap, applyRestoredLists);
     // Keep displayed results in sync once a simulation has been run
@@ -195,13 +280,18 @@ redoBtnEl.addEventListener('click', () => {
 // Any committed field change, quarter selection, or currency toggle is a step.
 // (#drawdowns-list sits inside #form-grid.)
 document.addEventListener('change', e => {
-  if (e.target.closest('#form-grid, #events-list')) {
+  if (e.target.closest('#form-grid')) {
+    refreshDerived();
     paramHistory.record();
     scheduleAutoRefresh();
   }
 });
+// Keep derived dates and totals current while typing.
+formGridEl.addEventListener('input', refreshDerived);
+formGridEl.addEventListener('focusout', refreshDerived);
 document.addEventListener('click', e => {
   if (e.target.closest('.cur-toggle button')) {
+    refreshDerived();
     paramHistory.record();
     scheduleAutoRefresh();
   }
@@ -231,12 +321,22 @@ document.addEventListener('keydown', e => {
 
 // ── Add event button ────────────────────────────
 document.getElementById('btn-add-event').addEventListener('click', () => {
-  addEvent(state.events, onEventsMutated);
+  addEvent(state.events, onListMutated);
+});
+
+document.getElementById('btn-add-spending').addEventListener('click', () => {
+  addSpending(state.ukSpending, onListMutated, readPlanDates());
+});
+document.getElementById('btn-add-uk-move-cost').addEventListener('click', () => {
+  addMoveCost(state.ukMoveCosts, onListMutated);
+});
+document.getElementById('btn-add-purchase-move-cost').addEventListener('click', () => {
+  addMoveCost(state.purchaseMoveCosts, onListMutated);
 });
 
 // ── Add drawdown line button ────────────────────
 document.getElementById('btn-add-drawdown').addEventListener('click', () => {
-  addDrawdown(state.drawdowns, onDrawdownsMutated);
+  addDrawdown(state.drawdowns, onListMutated, readPlanDates());
 });
 
 // ── Run simulation ──────────────────────────────
@@ -251,6 +351,7 @@ function runSimulation() {
   try {
     const results = simulate(validated.params, validated.startFY);
     renderResults(state, results, validated.params);
+    showSaleEquity(results);
     return true;
   } catch (error) {
     showValidationErrors([{ field: '', message: error?.message || 'The simulation could not be run.' }]);
@@ -295,7 +396,7 @@ function optimiseDrawdownLine(index) {
   }
 
   state.drawdowns[index].rate = result.percent.toFixed(1);
-  reRenderDrawdowns();
+  renderLists();
   paramHistory.flush(); // one undoable step
   runSimulation();
   setStatus(
@@ -318,7 +419,7 @@ document.getElementById('btn-save').addEventListener('click', () => {
   }
 
   try {
-    const snapshot = snapshotForm(state.events, state.drawdowns);
+    const snapshot = snapshotForm(lists());
     let result = saveScenario(name, snapshot, { overwrite: false });
     if (result?.exists || result?.error === 'already-exists') {
       if (!confirm(`A scenario named "${name}" already exists. Overwrite it?`)) {

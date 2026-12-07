@@ -1,123 +1,83 @@
 /**
- * One-off events list: rendering and state management.
+ * Ad hoc one-off entries: rendering and state management.
+ *
+ * Each entry is {fractYear, amount, description, currency, kind}. The amount is
+ * entered as a positive number and `kind` ('cost' | 'receipt') gives its
+ * direction, so the sign cannot be got wrong. readParams() turns it into the
+ * signed domain event.
  */
 
-import { formatMoney, currentFractYear } from './utils.js';
-import { attachMoneyFormatting } from './form.js';
+import { currentFractYear } from './utils.js';
+import { buildDate, buildMoney, buildDelete } from './listControls.js';
+
+export function eventControlId(index, part) {
+  return `event-${part}-${index}`;
+}
 
 /**
  * Render the events list into the given container element.
  * @param {HTMLElement} listEl - The container to render into
  * @param {Array} events - Mutable events array
- * @param {Function} onChanged - Called after events are modified (for re-render)
+ * @param {Function} onChanged - Called after events are added or removed
  */
 export function renderEvents(listEl, events, onChanged) {
-  listEl.innerHTML = '';
+  listEl.replaceChildren();
 
   events.forEach((ev, i) => {
+    const n = i + 1;
     const row = document.createElement('div');
     row.className = 'event-row';
 
-    // Year + Quarter
-    const yqWrap = document.createElement('div');
-    yqWrap.className = 'yq-wrap';
-    const yrInp = document.createElement('input');
-    yrInp.className = 'plain';
-    yrInp.type = 'number';
-    yrInp.value = Math.floor(ev.fractYear);
-    yrInp.placeholder = 'Year';
-    yrInp.setAttribute('aria-label', `Event ${i + 1} year`);
-    const qSel = document.createElement('select');
-    qSel.setAttribute('aria-label', `Event ${i + 1} quarter`);
-    [['Q1', '0'], ['Q2', '0.25'], ['Q3', '0.5'], ['Q4', '0.75']].forEach(([label, val]) => {
-      const o = document.createElement('option');
-      o.value = val;
-      o.textContent = label;
-      if (Math.abs(parseFloat(val) - (ev.fractYear - Math.floor(ev.fractYear))) < 0.01) o.selected = true;
-      qSel.appendChild(o);
-    });
-    const updateFract = () => {
-      const yearText = yrInp.value.trim();
-      const year = yearText === '' ? NaN : Number(yearText);
-      const quarter = Number(qSel.value);
-      ev.fractYear = Number.isFinite(year) && Number.isFinite(quarter) ? year + quarter : NaN;
-    };
-    yrInp.addEventListener('change', updateFract);
-    qSel.addEventListener('change', updateFract);
-    yqWrap.appendChild(yrInp);
-    yqWrap.appendChild(qSel);
-
-    // Description
-    const descInp = document.createElement('input');
-    descInp.className = 'plain';
-    descInp.type = 'text';
-    descInp.value = ev.description;
-    descInp.placeholder = 'Description';
-    descInp.setAttribute('aria-label', `Event ${i + 1} description`);
-    descInp.addEventListener('change', () => { ev.description = descInp.value; });
-
-    // Amount + currency toggle
-    const wrap = document.createElement('div');
-    wrap.className = 'money-wrap';
-    const amtInp = document.createElement('input');
-    amtInp.type = 'text';
-    amtInp.value = formatMoney(ev.amount);
-    amtInp.placeholder = '\u00B1amount';
-    amtInp.setAttribute('aria-label', `Event ${i + 1} amount`);
-    attachMoneyFormatting(amtInp);
-    amtInp.addEventListener('blur', () => {
-      const value = amtInp.value.replace(/,/g, '').trim();
-      ev.amount = value === '' ? NaN : Number(value);
+    const date = buildDate(ev.fractYear, {
+      ids: { year: eventControlId(i, 'fractYear'), quarter: eventControlId(i, 'quarter') },
+      label: `Entry ${n}`,
+      onChange: value => { ev.fractYear = value; },
     });
 
-    const ctog = document.createElement('div');
-    ctog.className = 'cur-toggle';
-    ctog.setAttribute('role', 'group');
-    ctog.setAttribute('aria-label', `Currency for event ${i + 1} amount`);
-    const updatePressed = () => {
-      ctog.querySelectorAll('button').forEach(button => {
-        const selected = button.dataset.cur === ev.currency;
-        button.classList.toggle('active', selected);
-        button.setAttribute('aria-pressed', String(selected));
-      });
-    };
-    ['GBP', 'EUR'].forEach(cur => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = cur === 'GBP' ? '\u00A3' : '\u20AC';
-      b.dataset.cur = cur;
-      b.setAttribute('aria-label', `Use ${cur} for event ${i + 1} amount`);
-      b.addEventListener('click', () => {
-        ev.currency = cur;
-        updatePressed();
-      });
-      ctog.appendChild(b);
+    const kind = document.createElement('select');
+    kind.id = eventControlId(i, 'kind');
+    kind.className = 'kind-select';
+    kind.setAttribute('aria-label', `Entry ${n} type`);
+    [['cost', 'Cost'], ['receipt', 'Receipt']].forEach(([value, text]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = text;
+      if (value === ev.kind) option.selected = true;
+      kind.appendChild(option);
     });
-    updatePressed();
-    wrap.appendChild(amtInp);
-    wrap.appendChild(ctog);
+    kind.addEventListener('change', () => { ev.kind = kind.value; });
 
-    // Delete button
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'btn-sm btn-del';
-    del.textContent = '\u2715';
-    del.setAttribute('aria-label', `Delete event ${i + 1}${ev.description ? `: ${ev.description}` : ''}`);
-    del.addEventListener('click', () => {
+    const desc = document.createElement('input');
+    desc.className = 'plain';
+    desc.type = 'text';
+    desc.id = eventControlId(i, 'description');
+    desc.value = ev.description;
+    desc.placeholder = 'Description';
+    desc.setAttribute('aria-label', `Entry ${n} description`);
+    desc.addEventListener('change', () => { ev.description = desc.value; });
+
+    const amount = buildMoney({
+      id: eventControlId(i, 'amount'),
+      label: `Entry ${n} amount`,
+      value: ev.amount,
+      currency: ev.currency,
+      nonNegative: true,
+      onAmount: value => { ev.amount = value; },
+      onCurrency: cur => { ev.currency = cur; },
+    });
+
+    const del = buildDelete(`Delete entry ${n}${ev.description ? `: ${ev.description}` : ''}`, () => {
       events.splice(i, 1);
       onChanged();
     });
 
-    row.appendChild(yqWrap);
-    row.appendChild(descInp);
-    row.appendChild(wrap);
-    row.appendChild(del);
+    row.append(date, kind, desc, amount, del);
     listEl.appendChild(row);
   });
 }
 
-/** Add a new blank event and trigger re-render. */
+/** Add a new blank cost dated this quarter and trigger re-render. */
 export function addEvent(events, onChanged) {
-  events.push({ fractYear: currentFractYear(), amount: 0, description: '', currency: 'GBP' });
+  events.push({ fractYear: currentFractYear(), amount: 0, description: '', currency: 'GBP', kind: 'cost' });
   onChanged();
 }

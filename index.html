@@ -34,30 +34,44 @@
 
     <div id="form-grid">
 
-      <!-- Income & exchange rate -->
+      <!-- Starting position -->
       <div class="section">
-        <div class="section-title">Income &amp; Exchange Rate</div>
-        <div class="row3">
+        <div class="section-title">Today</div>
+        <div class="row">
+          <div class="field"><label>Current savings</label>
+            <div class="money-wrap"><input type="text" id="savings" value="100,000" /><div class="cur-toggle" data-id="savings"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+          </div>
+          <div class="field"><label>EUR → GBP rate</label>
+            <input class="plain" type="number" id="eurGbp" step="0.001" value="0.850" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Savings return % (real)</label>
+            <input class="plain" type="number" id="savingsRate" step="0.1" value="3.0" />
+          </div>
+          <div class="field"><label>Borrowing rate % (real) <small class="label-note">if savings go negative</small></label>
+            <input class="plain" type="number" id="borrowRate" step="0.1" value="6.0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 1: NL -->
+      <div class="section">
+        <div class="section-title"><span class="stage">1</span> NL: working &amp; mortgage</div>
+        <div class="row">
           <div class="field"><label>Net salary / yr</label>
             <div class="money-wrap"><input type="text" id="salary" value="60,000" /><div class="cur-toggle" data-id="salary"><button class="active" data-cur="EUR">€</button><button data-cur="GBP">£</button></div></div>
           </div>
           <div class="field"><label>Months still working</label>
             <input class="plain" type="number" id="monthsWork" step="1" value="120" />
           </div>
-          <div class="field"><label>EUR → GBP rate</label>
-            <input class="plain" type="number" id="eurGbp" step="0.001" value="0.850" />
-          </div>
         </div>
-      </div>
-
-      <!-- Current Property & Mortgage -->
-      <div class="section">
-        <div class="section-title">Current Property</div>
+        <p class="derived" id="derived-salary" aria-live="polite"></p>
         <div class="row">
-          <div class="field"><label>Current house value</label>
+          <div class="field"><label>NL house value</label>
             <div class="money-wrap"><input type="text" id="houseValue" value="400,000" /><div class="cur-toggle" data-id="houseValue"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
           </div>
-          <div class="field"><label>Annual value increase % (real)</label>
+          <div class="field"><label>House price growth % (real, NL and UK)</label>
             <input class="plain" type="number" id="houseGrowth" step="0.1" value="0.0" />
           </div>
         </div>
@@ -65,56 +79,152 @@
           <div class="field"><label>Mortgage remaining</label>
             <div class="money-wrap"><input type="text" id="mortgageRem" value="150,000" /><div class="cur-toggle" data-id="mortgageRem"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
           </div>
-          <div class="field"><label>Annual mortgage payments</label>
+          <div class="field"><label>Mortgage payments / yr</label>
             <div class="money-wrap"><input type="text" id="mortgagePay" value="15,000" /><div class="cur-toggle" data-id="mortgagePay"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
           </div>
           <div class="field"><label>Capital repayment / yr</label>
             <div class="money-wrap"><input type="text" id="mortgageCapital" value="10,000" /><div class="cur-toggle" data-id="mortgageCapital"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
           </div>
         </div>
+        <div class="row">
+          <div class="field"><label>NL spending / yr <small class="label-note">excl. mortgage</small></label>
+            <div class="money-wrap"><input type="text" id="targetSpend" value="40,000" /><div class="cur-toggle" data-id="targetSpend"><button class="active" data-cur="EUR">€</button><button data-cur="GBP">£</button></div></div>
+          </div>
+          <div class="field"></div>
+        </div>
       </div>
 
-      <!-- House sale, rent and purchase -->
+      <!-- Stage 2: move to the UK -->
       <div class="section">
-        <div class="section-title">House Sale, Rent &amp; Purchase</div>
+        <div class="section-title"><span class="stage">2</span> Sell NL house &amp; move to the UK</div>
         <div class="row">
-          <div class="field"><label>Sale (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="houseSaleYear" value="2045" /><select id="houseSaleQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+          <div class="field"><label>Move date (year + quarter)</label>
+            <div class="yq-wrap"><input class="plain" type="number" id="houseSaleYear" value="2040" /><select id="houseSaleQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
           </div>
-          <div class="field"><label>Monthly rent <small style="font-weight:400;font-size:10px">(sale → purchase)</small></label>
+          <div class="field"></div>
+        </div>
+        <p class="derived" id="derived-sale" aria-live="polite">The NL house is sold at the move; the mortgage is repaid from the proceeds.</p>
+        <div class="list-head">Moving costs <small class="label-note">dated at the move</small></div>
+        <div id="uk-move-costs-list"></div>
+        <button class="btn-sm" id="btn-add-uk-move-cost" type="button">＋ Add moving cost</button>
+        <span class="derived-inline" id="derived-uk-move-total"></span>
+      </div>
+
+      <!-- Stage 3: UK renting -->
+      <div class="section">
+        <div class="section-title"><span class="stage">3</span> UK: renting</div>
+        <div class="row">
+          <div class="field"><label>Rental period (months)</label>
+            <input class="plain" type="number" id="rentMonths" step="3" min="0" value="12" />
+          </div>
+          <div class="field"><label>Monthly rent</label>
             <div class="money-wrap"><input type="text" id="rentMonthly" value="0" /><div class="cur-toggle" data-id="rentMonthly"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
           </div>
         </div>
+        <p class="derived" id="derived-rent" aria-live="polite"></p>
+      </div>
+
+      <!-- Stage 4: UK house purchase -->
+      <div class="section">
+        <div class="section-title"><span class="stage">4</span> UK: house purchase</div>
         <div class="row">
-          <div class="field"><label>Purchase (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="housePurchaseYear" value="2046" /><select id="housePurchaseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-          </div>
           <div class="field"><label>Purchase price</label>
             <div class="money-wrap"><input type="text" id="housePurchasePrice" value="0" /><div class="cur-toggle" data-id="housePurchasePrice"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
           </div>
+          <div class="field"><label>Purchase date <small class="label-note">move + rental period</small></label>
+            <output class="derived-value" id="derived-purchase-date"></output>
+          </div>
+        </div>
+        <div class="list-head">Moving costs <small class="label-note">dated at the purchase</small></div>
+        <div id="purchase-move-costs-list"></div>
+        <button class="btn-sm" id="btn-add-purchase-move-cost" type="button">＋ Add moving cost</button>
+        <span class="derived-inline" id="derived-purchase-move-total"></span>
+      </div>
+
+      <!-- UK spending periods -->
+      <div class="section">
+        <div class="section-title"><span class="stage">5</span> UK spending periods</div>
+        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
+        <div id="spending-list"></div>
+        <button class="btn-sm" id="btn-add-spending" type="button">＋ Add spending period</button>
+        <p class="drawdown-note">NL spending applies until the first period starts. Each period applies until the next one starts.</p>
+      </div>
+
+      <!-- Ad hoc one-off entries -->
+      <div class="section">
+        <div class="section-title">Ad hoc one-off costs &amp; receipts</div>
+        <div id="events-list"></div>
+        <button class="btn-sm" id="btn-add-event" type="button">＋ Add entry</button>
+      </div>
+
+      <!-- Private Pension -->
+      <div class="section">
+        <div class="section-title"><span class="stage">6</span> Private pension</div>
+        <div class="row">
+          <div class="field"><label>Current pot (total)</label>
+            <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" /><span class="currency-static">£</span></div>
+          </div>
+          <div class="field"><label>Return rate % (real)</label>
+            <input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" />
+          </div>
+        </div>
+        <details class="pension-accounts">
+          <summary>Pension accounts</summary>
+          <div class="pension-account-grid">
+            <div class="pension-account-heading"><span>Provider</span><span>Account</span><span>Balance (£)</span></div>
+            <div class="pension-account-row"><label for="pensionAviva10285779">Aviva</label><span>10285779</span><input type="text" id="pensionAviva10285779" value="200,000" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737236">Aviva</label><span>1737236</span><input type="text" id="pensionAviva1737236" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737246">Aviva</label><span>1737246</span><input type="text" id="pensionAviva1737246" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737221">Aviva</label><span>1737221</span><input type="text" id="pensionAviva1737221" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><input type="text" id="pensionStandardLifeD2025994000" value="0" /></div>
+          </div>
+        </details>
+        <div class="list-head">UK drawdown</div>
+        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Annual drawdown %</span><span></span></div>
+        <div id="drawdowns-list"></div>
+        <button class="btn-sm" id="btn-add-drawdown" type="button">＋ Add drawdown line</button>
+        <p class="drawdown-note">No drawdown while in NL: lines start at the UK move or later. Each rate applies until the next line starts; 0% pauses drawdown.</p>
+      </div>
+
+      <!-- State pensions: one row per stream -->
+      <div class="section">
+        <div class="section-title"><span class="stage">7</span> State pensions</div>
+        <div class="sp-head" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
+        <div class="sp-row">
+          <span class="sp-name">You (1)</span>
+          <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
+            <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><div class="cur-toggle" data-id="spUser"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+          </div>
+          <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
+            <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+          </div>
+        </div>
+        <div class="sp-row">
+          <span class="sp-name">You (2)</span>
+          <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
+            <div class="money-wrap"><input type="text" id="spUser2" value="0" /><div class="cur-toggle" data-id="spUser2"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+          </div>
+          <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
+            <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+          </div>
+        </div>
+        <div class="sp-row">
+          <span class="sp-name">Spouse</span>
+          <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
+            <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><div class="cur-toggle" data-id="spSpouse"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+          </div>
+          <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
+            <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Annual increase % (real)</label>
+            <input class="plain" type="number" id="spIncrease" step="0.1" value="2.0" />
+          </div>
+          <div class="field"></div>
         </div>
       </div>
 
-      <!-- Savings & spending -->
-      <div class="section">
-        <div class="section-title">Savings &amp; Spending</div>
-        <div class="row">
-          <div class="field"><label>Current savings</label>
-            <div class="money-wrap"><input type="text" id="savings" value="100,000" /><div class="cur-toggle" data-id="savings"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-          <div class="field"><label>Target spend / yr (excl. mortgage)</label>
-            <div class="money-wrap"><input type="text" id="targetSpend" value="40,000" /><div class="cur-toggle" data-id="targetSpend"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="field"><label>Return rate % (real)</label>
-            <input class="plain" type="number" id="savingsRate" step="0.1" value="3.0" />
-          </div>
-          <div class="field"><label>Borrowing rate % (real) <small style="font-weight:400;font-size:10px">— if balance goes negative</small></label>
-            <input class="plain" type="number" id="borrowRate" step="0.1" value="6.0" />
-          </div>
-        </div>
-      </div>
 
       <!-- Tax -->
       <div class="section">
@@ -169,83 +279,10 @@
         </details>
       </div>
 
-      <!-- Private Pension -->
-      <div class="section">
-        <div class="section-title">Private Pension</div>
-        <div class="row">
-          <div class="field"><label>Current pot (total)</label>
-            <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" /><span class="currency-static">£</span></div>
-          </div>
-          <div class="field"><label>Return rate % (real)</label>
-            <input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" />
-          </div>
-        </div>
-        <details class="pension-accounts">
-          <summary>Pension accounts</summary>
-          <div class="pension-account-grid">
-            <div class="pension-account-heading"><span>Provider</span><span>Account</span><span>Balance (£)</span></div>
-            <div class="pension-account-row"><label for="pensionAviva10285779">Aviva</label><span>10285779</span><input type="text" id="pensionAviva10285779" value="200,000" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737236">Aviva</label><span>1737236</span><input type="text" id="pensionAviva1737236" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737246">Aviva</label><span>1737246</span><input type="text" id="pensionAviva1737246" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737221">Aviva</label><span>1737221</span><input type="text" id="pensionAviva1737221" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><input type="text" id="pensionStandardLifeD2025994000" value="0" /></div>
-          </div>
-        </details>
-        <div class="drawdown-head" aria-hidden="true"><span>Drawdown from (year + quarter)</span><span>Annual drawdown %</span><span></span></div>
-        <div id="drawdowns-list"></div>
-        <button class="btn-sm" id="btn-add-drawdown" type="button">＋ Add drawdown line</button>
-        <p class="drawdown-note">Each rate applies until the next line starts; 0% pauses drawdown.</p>
-      </div>
 
-      <!-- State pensions: one row per stream -->
-      <div class="section">
-        <div class="section-title">State Pensions</div>
-        <div class="sp-head" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
-        <div class="sp-row">
-          <span class="sp-name">You (1)</span>
-          <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
-            <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><div class="cur-toggle" data-id="spUser"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-          <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-          </div>
-        </div>
-        <div class="sp-row">
-          <span class="sp-name">You (2)</span>
-          <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
-            <div class="money-wrap"><input type="text" id="spUser2" value="0" /><div class="cur-toggle" data-id="spUser2"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-          <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-          </div>
-        </div>
-        <div class="sp-row">
-          <span class="sp-name">Spouse</span>
-          <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
-            <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><div class="cur-toggle" data-id="spSpouse"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-          <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="field"><label>Annual increase % (real)</label>
-            <input class="plain" type="number" id="spIncrease" step="0.1" value="2.0" />
-          </div>
-          <div class="field"></div>
-        </div>
-      </div>
-
-      <!-- One-off events -->
       <div id="form-full">
-        <div class="section">
-          <div class="section-title">One-off Events &nbsp;<small style="font-weight:400;text-transform:none;font-size:10px">(+ve = receipt, −ve = expense)</small></div>
-          <div id="events-list"></div>
-          <button class="btn-sm" id="btn-add-event" type="button">＋ Add event</button>
-        </div>
         <div id="form-errors" class="form-errors" role="alert" tabindex="-1" hidden></div>
       </div>
-
       <!-- Run stays pinned to the bottom of the panel while scrolling -->
       <div class="run-bar">
         <button id="btn-run" type="button">Run Simulation →</button>

@@ -8,6 +8,7 @@ import {
   cloneFormSnapshot,
   migrateStorage,
   migrateSnapshotV1,
+  migrateSnapshotV3,
   validateStorage,
   allSaves,
   persistSaves,
@@ -32,19 +33,62 @@ function accountValues(raw = {}) {
   };
 }
 
+/** Current (schema-v4) snapshot. */
 function snapshot() {
   return {
-    fieldCurrency: { salary: 'GBP' },
-    rawValues: { salary: '1000', ...accountValues({ pensionAviva10285779: '1000' }) },
-    plainValues: { monthsWork: '12' },
-    selectValues: { spUserQ: '0.5' },
-    events: [{ fractYear: 2030.25, amount: 500, description: 'Gift', currency: 'GBP' }],
+    fieldCurrency: { salary: 'GBP', targetSpend: 'EUR' },
+    rawValues: { salary: '1000', targetSpend: '30,000', ...accountValues({ pensionAviva10285779: '1000' }) },
+    plainValues: { monthsWork: '12', houseSaleYear: '2040', rentMonths: '12' },
+    selectValues: { spUserQ: '0.5', houseSaleQ: '0' },
+    events: [{ fractYear: 2030.25, amount: 500, description: 'Gift', currency: 'GBP', kind: 'receipt' }],
+    drawdowns: [
+      { anchor: 'ukMove', year: '', quarter: '0', rate: '3.5' },
+      { anchor: 'custom', year: '2050', quarter: '0', rate: '6.0' },
+    ],
+    ukSpending: [
+      { anchor: 'ukMove', year: '', quarter: '0', amount: '40,000', currency: 'GBP' },
+      { anchor: 'custom', year: '2060', quarter: '0.5', amount: '30,000', currency: 'GBP' },
+    ],
+    ukMoveCosts: [{ description: 'Removals', amount: 8000, currency: 'EUR' }],
+    purchaseMoveCosts: [],
+  };
+}
+
+/** Schema-v3 snapshot: explicit purchase date, one spend figure, signed events. */
+function v3Snapshot() {
+  return {
+    fieldCurrency: { salary: 'GBP', targetSpend: 'EUR' },
+    rawValues: { salary: '1000', targetSpend: '30,000', ...accountValues({ pensionAviva10285779: '1000' }) },
+    plainValues: { monthsWork: '12', houseSaleYear: '2040', housePurchaseYear: '2041' },
+    selectValues: { spUserQ: '0.5', houseSaleQ: '0.25', housePurchaseQ: '0.75' },
+    events: [
+      { fractYear: 2030.25, amount: 500, description: 'Gift', currency: 'GBP' },
+      { fractYear: 2031, amount: -2500, description: 'Car', currency: 'EUR' },
+    ],
     drawdowns: [
       { year: '2044', quarter: '0.25', rate: '3.5' },
       { year: '2050', quarter: '0', rate: '6.0' },
     ],
   };
 }
+
+const migratedV3 = () => ({
+  fieldCurrency: { salary: 'GBP', targetSpend: 'EUR' },
+  rawValues: v3Snapshot().rawValues,
+  plainValues: { monthsWork: '12', houseSaleYear: '2040', rentMonths: '18' },
+  selectValues: { spUserQ: '0.5', houseSaleQ: '0.25' },
+  events: [
+    { fractYear: 2030.25, amount: 500, description: 'Gift', currency: 'GBP', kind: 'receipt' },
+    { fractYear: 2031, amount: 2500, description: 'Car', currency: 'EUR', kind: 'cost' },
+  ],
+  drawdowns: [
+    { anchor: 'custom', year: '2044', quarter: '0.25', rate: '3.5' },
+    { anchor: 'custom', year: '2050', quarter: '0', rate: '6.0' },
+  ],
+  ukSpending: [{ anchor: 'ukMove', year: '', quarter: '0', amount: '30,000', currency: 'EUR' }],
+  ukMoveCosts: [],
+  purchaseMoveCosts: [],
+});
 
 /** Schema-v1 snapshot: a single drawdown held in plain/select values. */
 function v1Snapshot() {
@@ -57,12 +101,27 @@ function v1Snapshot() {
   };
 }
 
+/** migrateSnapshotV1 output (schema-v3 shape). */
 const migratedV1 = () => ({
   ...v1Snapshot(),
   rawValues: { ...v1Snapshot().rawValues, ...accountValues({ pensionAviva10285779: '1000' }) },
   plainValues: { monthsWork: '12' },
   selectValues: { spUserQ: '0.5' },
   drawdowns: [{ year: '2044', quarter: '0.25', rate: '3.5' }],
+});
+
+/** A v1 snapshot after every migration (schema v4). Old saves had no purchase
+ * date or spend currency, so the rental period and currency use defaults. */
+const migratedV1ToCurrent = () => ({
+  fieldCurrency: { salary: 'GBP', targetSpend: 'GBP' },
+  rawValues: migratedV1().rawValues,
+  plainValues: { monthsWork: '12', rentMonths: '12' },
+  selectValues: { spUserQ: '0.5' },
+  events: [{ fractYear: 2030.25, amount: 500, description: 'Gift', currency: 'GBP', kind: 'receipt' }],
+  drawdowns: [{ anchor: 'custom', year: '2044', quarter: '0.25', rate: '3.5' }],
+  ukSpending: [{ anchor: 'ukMove', year: '', quarter: '0', amount: '0', currency: 'GBP' }],
+  ukMoveCosts: [],
+  purchaseMoveCosts: [],
 });
 
 test('record and snapshot guards reject malformed values', () => {
@@ -77,8 +136,19 @@ test('record and snapshot guards reject malformed values', () => {
   assert.equal(validateFormSnapshot({ ...snapshot(), fieldCurrency: { salary: 'USD' } }), false);
   assert.equal(validateFormSnapshot(v1Snapshot()), false);
   assert.equal(validateFormSnapshot({ ...snapshot(), drawdowns: {} }), false);
-  assert.equal(validateFormSnapshot({ ...snapshot(), drawdowns: [{ year: 2044, quarter: '0', rate: '3' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), drawdowns: [{ anchor: 'custom', year: 2044, quarter: '0', rate: '3' }] }), false);
   assert.equal(validateFormSnapshot({ ...snapshot(), drawdowns: [] }), true);
+  // Schema-v4 lists and fields.
+  assert.equal(validateFormSnapshot(v3Snapshot()), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), drawdowns: [{ anchor: 'ukPurchase', year: '', quarter: '0', rate: '3' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), drawdowns: [{ year: '2044', quarter: '0', rate: '3' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), events: [{ ...snapshot().events[0], kind: 'gift' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), ukSpending: undefined }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), ukSpending: [{ anchor: 'statePension', year: '', quarter: '0', amount: '1', currency: 'GBP' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), ukSpending: [{ anchor: 'ukMove', year: '', quarter: '0', amount: 1, currency: 'GBP' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), ukMoveCosts: [{ description: 'x', amount: '1', currency: 'GBP' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), purchaseMoveCosts: [{ description: 'x', amount: Infinity, currency: 'GBP' }] }), false);
+  assert.equal(validateFormSnapshot({ ...snapshot(), purchaseMoveCosts: null }), false);
 });
 
 test('cloning produces detached current-schema data', () => {
@@ -87,17 +157,50 @@ test('cloning produces detached current-schema data', () => {
   original.rawValues.salary = 'changed';
   original.events[0].amount = 999;
   original.drawdowns[0].rate = '99';
+  original.ukSpending[0].amount = '1';
+  original.ukMoveCosts[0].amount = 1;
   assert.equal(cloned.rawValues.salary, '1000');
   assert.equal(cloned.events[0].amount, 500);
   assert.equal(cloned.drawdowns[0].rate, '3.5');
-  assert.equal(STORAGE_SCHEMA_VERSION, 3);
+  assert.equal(cloned.ukSpending[0].amount, '40,000');
+  assert.equal(cloned.ukMoveCosts[0].amount, 8000);
+  assert.deepEqual(cloned, snapshot());
+  assert.equal(STORAGE_SCHEMA_VERSION, 4);
+});
+
+test('v3 snapshots migrate to the life-plan shape without changing the plan', () => {
+  const original = v3Snapshot();
+  const migrated = migrateSnapshotV3(original);
+  assert.deepEqual(migrated, migratedV3());
+  assert.equal(validateFormSnapshot(migrated), true);
+  assert.deepEqual(original, v3Snapshot());
+  migrated.events[0].amount = 1;
+  assert.equal(original.events[0].amount, 500);
+
+  // A purchase date before the sale, or a blank one, falls back to 12 months.
+  const before = v3Snapshot();
+  before.plainValues.housePurchaseYear = '2039';
+  assert.equal(migrateSnapshotV3(before).plainValues.rentMonths, '12');
+  const blank = v3Snapshot();
+  blank.plainValues.housePurchaseYear = '';
+  assert.equal(migrateSnapshotV3(blank).plainValues.rentMonths, '12');
+  const same = v3Snapshot();
+  same.plainValues.housePurchaseYear = '2040';
+  same.selectValues.housePurchaseQ = '0.25';
+  assert.equal(migrateSnapshotV3(same).plainValues.rentMonths, '0');
+
+  // savedAt is carried over; invalid input is rejected.
+  assert.equal(migrateSnapshotV3({ ...v3Snapshot(), savedAt: 'x' }).savedAt, 'x');
+  assert.equal(migrateSnapshotV3({ events: [] }), null);
+  assert.equal(migrateSnapshotV3(snapshot()).drawdowns[0].anchor, 'custom');
 });
 
 test('v1 snapshots migrate their single drawdown into a one-line list', () => {
   const original = v1Snapshot();
   const migrated = migrateSnapshotV1(original);
   assert.deepEqual(migrated, migratedV1());
-  assert.equal(validateFormSnapshot(migrated), true);
+  assert.equal(validateFormSnapshot(migrated), false); // schema-v3 shape
+  assert.deepEqual(migrateSnapshotV3(migrated), migratedV1ToCurrent());
   migrated.events[0].amount = 1;
   assert.equal(original.events[0].amount, 500);
   assert.deepEqual(original, v1Snapshot());
@@ -108,28 +211,34 @@ test('v1 snapshots migrate their single drawdown into a one-line list', () => {
   assert.equal(migrateSnapshotV1({ events: [] }), null);
 });
 
-test('legacy maps and v1 documents migrate to detached schema-v3 data', () => {
+test('legacy maps and v1-v3 documents migrate to detached schema-v4 data', () => {
   const savedAt = '2024-01-01T00:00:00.000Z';
   const legacy = { Plan: { ...v1Snapshot(), savedAt } };
   const migrated = migrateStorage(legacy);
   assert.equal(migrated.version, STORAGE_SCHEMA_VERSION);
   assert.equal(validateStorage(migrated), true);
   assert.equal(validateStorage(legacy), false);
-  assert.deepEqual(migrated.scenarios.Plan, { ...migratedV1(), savedAt });
+  assert.deepEqual(migrated.scenarios.Plan, { ...migratedV1ToCurrent(), savedAt });
   legacy.Plan.events[0].amount = 1;
   assert.equal(migrated.scenarios.Plan.events[0].amount, 500);
 
   const v1Doc = { version: 1, scenarios: { Plan: { ...v1Snapshot(), savedAt } } };
   assert.equal(validateStorage(v1Doc), false);
   const fromV1Doc = migrateStorage(v1Doc);
-  assert.equal(fromV1Doc.version, 3);
-  assert.deepEqual(fromV1Doc.scenarios.Plan, { ...migratedV1(), savedAt });
+  assert.equal(fromV1Doc.version, 4);
+  assert.deepEqual(fromV1Doc.scenarios.Plan, { ...migratedV1ToCurrent(), savedAt });
 
-  const v2Doc = { version: 2, scenarios: { Plan: { ...snapshot(), savedAt } } };
-  assert.equal(validateStorage(v2Doc), false);
-  const fromV2Doc = migrateStorage(v2Doc);
-  assert.equal(fromV2Doc.version, 3);
-  assert.deepEqual(fromV2Doc.scenarios.Plan, v2Doc.scenarios.Plan);
+  const v3Doc = { version: 3, scenarios: { Plan: { ...v3Snapshot(), savedAt } } };
+  assert.equal(validateStorage(v3Doc), false);
+  const fromV3Doc = migrateStorage(v3Doc);
+  assert.equal(fromV3Doc.version, 4);
+  assert.deepEqual(fromV3Doc.scenarios.Plan, { ...migratedV3(), savedAt });
+
+  const v4Doc = { version: 4, scenarios: { Plan: { ...snapshot(), savedAt } } };
+  assert.equal(validateStorage(v4Doc), true);
+  assert.deepEqual(migrateStorage(v4Doc).scenarios.Plan, v4Doc.scenarios.Plan);
+  // A v3-shaped scenario inside a v4 document is malformed.
+  assert.equal(migrateStorage({ version: 4, scenarios: { Plan: v3Snapshot() } }), null);
 
   // A v1-shaped scenario inside a v2 document is malformed, and vice versa.
   assert.equal(migrateStorage({ version: 2, scenarios: { Plan: v1Snapshot() } }), null);
@@ -140,25 +249,25 @@ test('legacy maps and v1 documents migrate to detached schema-v3 data', () => {
 test('loading from v1 storage returns migrated data without rewriting storage', () => {
   const text = JSON.stringify({ version: 1, scenarios: { Plan: v1Snapshot() } });
   const storage = new MemoryStorage({ [STORAGE_KEY]: text });
-  assert.deepEqual(loadScenario('Plan', storage), migratedV1());
+  assert.deepEqual(loadScenario('Plan', storage), migratedV1ToCurrent());
   assert.equal(storage.getItem(STORAGE_KEY), text);
 
   // The next save upgrades the whole document, keeping the other scenario.
   saveScenario('New', snapshot(), { storage });
   const stored = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(stored.version, 3);
-  assert.deepEqual(stored.scenarios.Plan, migratedV1());
+  assert.equal(stored.version, 4);
+  assert.deepEqual(stored.scenarios.Plan, migratedV1ToCurrent());
   assert.deepEqual(stored.scenarios.New.drawdowns, snapshot().drawdowns);
 });
 
-test('save writes schema v3, reports overwrites, and honors overwrite=false', () => {
+test('save writes schema v4, reports overwrites, and honors overwrite=false', () => {
   const storage = new MemoryStorage();
   const input = snapshot();
   assert.deepEqual(saveScenario('Plan', input, { storage }), { ok: true, overwritten: false });
   input.events[0].amount = 999;
 
   const stored = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(stored.version, 3);
+  assert.equal(stored.version, 4);
   assert.equal(stored.scenarios.Plan.events[0].amount, 500);
   assert.equal(typeof stored.scenarios.Plan.savedAt, 'string');
 
@@ -172,7 +281,7 @@ test('load migrates legacy data and always returns a detached value', () => {
   const legacy = { Legacy: v1Snapshot() };
   const storage = new MemoryStorage({ [STORAGE_KEY]: JSON.stringify(legacy) });
   const first = loadScenario('Legacy', storage);
-  assert.deepEqual(first, migratedV1());
+  assert.deepEqual(first, migratedV1ToCurrent());
   first.events[0].amount = 42;
   assert.equal(loadScenario('Legacy', storage).events[0].amount, 500);
   assert.equal(loadScenario('Missing', storage), null);
@@ -209,12 +318,12 @@ test('read and write failures return meaningful results without throwing', () =>
   });
 });
 
-test('delete reports whether a scenario existed and persists schema v3', () => {
+test('delete reports whether a scenario existed and persists schema v4', () => {
   const storage = new MemoryStorage();
   saveScenario('Plan', snapshot(), { storage });
   assert.deepEqual(deleteScenario('Plan', storage), { ok: true, deleted: true });
   assert.deepEqual(deleteScenario('Plan', storage), { ok: true, deleted: false });
-  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), { version: 3, scenarios: {} });
+  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), { version: 4, scenarios: {} });
 });
 
 test('invalid mutation inputs are rejected without writing', () => {
