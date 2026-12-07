@@ -335,11 +335,15 @@ function loadAndRun(name, { asBaseline = false } = {}) {
   return true;
 }
 
-document.getElementById('btn-load').addEventListener('click', () => {
+// Choosing a scenario in the dropdown loads it (there is no separate Load button).
+saveSelectEl.addEventListener('change', () => {
   const name = saveSelectEl.value;
-  if (!name) { setStatus('Select a scenario to load.', true); return; }
+  if (!name) return; // the "— load —" placeholder
   try {
-    if (!loadAndRun(name)) setStatus('Scenario not found.', true);
+    if (!loadAndRun(name)) {
+      refreshSaveSelect(saveSelectEl);
+      setStatus('Scenario not found.', true);
+    }
   } catch (error) {
     setStatus(error?.message || 'Scenario could not be loaded.', true);
   }
@@ -347,7 +351,7 @@ document.getElementById('btn-load').addEventListener('click', () => {
 
 document.getElementById('btn-delete').addEventListener('click', () => {
   const name = saveSelectEl.value;
-  if (!name) { setStatus('Select a scenario to delete.', true); return; }
+  if (!name) { setStatus('Choose a saved scenario in the dropdown to delete it.', true); return; }
   if (!confirm(`Delete scenario "${name}"?`)) return;
   try {
     const result = deleteScenario(name);

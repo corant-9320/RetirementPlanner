@@ -18,10 +18,16 @@ test('every registered form field has exactly one matching HTML control', () => 
 test('application shell contains required accessible output and workflow targets', () => {
   for (const id of [
     'events-list', 'form-errors', 'warnings', 'nw-chart', 'chart-summary',
-    'results', 'save-status', 'btn-run', 'btn-save', 'btn-load', 'btn-delete',
+    'results', 'save-status', 'save-select', 'btn-run', 'btn-save', 'btn-delete',
+    'btn-undo', 'btn-redo',
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
+  // Choosing a scenario in the dropdown loads it, so there is no Load button.
+  assert.doesNotMatch(html, /id=["']btn-load["']/);
+  // Undo/redo live with the editing controls, not in the save bar.
+  const saveBar = html.match(/<div id="save-bar">[\s\S]*?<div id="left-inner">/)[0];
+  assert.doesNotMatch(saveBar, /btn-undo|btn-redo/);
   assert.doesNotMatch(html, /Protected by IP lock/i);
   assert.match(html, /aria-describedby="chart-summary"/);
 });
