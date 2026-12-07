@@ -189,18 +189,6 @@ function refreshDerived() {
   const dates = readPlanDates();
   refreshAnchoredDates(formGridEl, dates);
 
-  const months = Number(document.getElementById('monthsWork').value);
-  if (Number.isFinite(months) && months > 0) {
-    const retireFY = currentFractYear() + months / 12;
-    setText('derived-salary', `Salary until ${fmtDate(Math.ceil(retireFY * 4) / 4 - 0.25)} (the last quarter is part-paid if the months do not end on a quarter).`);
-  } else {
-    setText('derived-salary', 'No salary: already stopped working.');
-  }
-
-  const rentMonths = Number(document.getElementById('rentMonths').value);
-  setText('derived-rent', Number.isFinite(rentMonths) && rentMonths > 0
-    ? `Renting from ${fmtDate(dates.ukMove)} until the purchase in ${fmtDate(dates.ukPurchase)}.`
-    : 'No rental period: the UK house is bought at the move.');
   setText('derived-purchase-date', fmtDate(dates.ukPurchase));
 
   const eurGbp = readEurGbp();
@@ -211,13 +199,6 @@ function refreshDerived() {
   setText('derived-purchase-move-total', total(state.purchaseMoveCosts, fmtDate(dates.ukPurchase)));
 }
 
-/** After a run, show the net equity the NL sale released. */
-function showSaleEquity(results) {
-  const sale = results.find(result => result.houseSale !== 0);
-  setText('derived-sale', sale
-    ? `Net equity released at the sale in ${fmtYQ(sale.fq)}: ${gbp(sale.houseSale)} (house value less remaining mortgage).`
-    : 'The NL house is sold at the move; the mortgage is repaid from the proceeds.');
-}
 
 // ── List editors ────────────────────────────────
 /** A list was added to or removed from: re-render, record an undo step. */
@@ -351,7 +332,6 @@ function runSimulation() {
   try {
     const results = simulate(validated.params, validated.startFY);
     renderResults(state, results, validated.params);
-    showSaleEquity(results);
     return true;
   } catch (error) {
     showValidationErrors([{ field: '', message: error?.message || 'The simulation could not be run.' }]);

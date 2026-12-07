@@ -22,7 +22,7 @@ test('application shell contains required accessible output and workflow targets
     'btn-undo', 'btn-redo',
     'spending-list', 'btn-add-spending', 'uk-move-costs-list', 'btn-add-uk-move-cost',
     'purchase-move-costs-list', 'btn-add-purchase-move-cost', 'drawdowns-list', 'btn-add-drawdown',
-    'derived-salary', 'derived-sale', 'derived-rent', 'derived-purchase-date',
+    'derived-purchase-date',
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
