@@ -92,12 +92,12 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .pension-account-row input:focus { outline: none; border-color: #1a6eb5; background: #fff; box-shadow: 0 0 0 2px rgba(26,110,181,.12); }
 
 /* ── One-off events ── */
-.event-row { display: grid; grid-template-columns: 100px 74px 1fr 112px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.event-row { display: grid; grid-template-columns: 112px 1fr 112px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 /* ── Drawdown lines ── */
 .drawdown-row, .spending-row, .line-head { display: grid; grid-template-columns: 1.3fr 1fr 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 .line-head { font-size: 10px; color: #666; margin-top: 4px; }
 .line-start { display: flex; gap: 4px; min-width: 0; }
-.line-start .anchor-select, .kind-select { padding: 3px 4px; border: 1px solid #ccc; border-radius: 3px; font-size: 10px; background: #fafafa; color: #444; min-width: 0; }
+.line-start .anchor-select { padding: 3px 4px; border: 1px solid #ccc; border-radius: 3px; font-size: 10px; background: #fafafa; color: #444; min-width: 0; }
 .line-start .anchor-select { flex: 0 0 92px; }
 .line-start .yq-wrap { flex: 1; min-width: 0; }
 .yq-wrap input:disabled, .yq-wrap select:disabled { background: #f0f2f5; color: #555; cursor: default; }
@@ -186,8 +186,8 @@ th.year-heading { text-align: left; }
   .sp-row { grid-template-columns: 1fr; }
   .sp-label { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
   .event-row { grid-template-columns: 1fr 28px; gap: 6px; padding: 8px 0; border-bottom: 1px solid #eee; }
-  .event-row .yq-wrap, .event-row > input, .event-row > select, .event-row .money-wrap { grid-column: 1; }
-  .event-row .btn-del { grid-column: 2; grid-row: 1 / span 4; align-self: stretch; }
+  .event-row .yq-wrap, .event-row > input, .event-row .money-wrap { grid-column: 1; }
+  .event-row .btn-del { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
   .drawdown-row, .spending-row { grid-template-columns: 1fr 28px; }
   .drawdown-row > :not(.btn-del), .spending-row > :not(.btn-del) { grid-column: 1; }
   .drawdown-row .btn-del, .spending-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }

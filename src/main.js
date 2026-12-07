@@ -49,7 +49,8 @@ const state = {
 };
 
 // ── DOM references ──────────────────────────────
-const eventsListEl = document.getElementById('events-list');
+const costsListEl = document.getElementById('costs-list');
+const receiptsListEl = document.getElementById('receipts-list');
 const drawdownsListEl = document.getElementById('drawdowns-list');
 const spendingListEl = document.getElementById('spending-list');
 const ukMoveCostsListEl = document.getElementById('uk-move-costs-list');
@@ -209,7 +210,8 @@ function onListMutated() {
 }
 
 function renderLists() {
-  renderEvents(eventsListEl, state.events, onListMutated);
+  renderEvents(costsListEl, state.events, 'cost', onListMutated);
+  renderEvents(receiptsListEl, state.events, 'receipt', onListMutated);
   renderDrawdowns(drawdownsListEl, state.drawdowns, {
     onChanged: onListMutated,
     onOptimise: optimiseDrawdownLine,
@@ -301,8 +303,11 @@ document.addEventListener('keydown', e => {
 });
 
 // ── Add event button ────────────────────────────
-document.getElementById('btn-add-event').addEventListener('click', () => {
-  addEvent(state.events, onListMutated);
+document.getElementById('btn-add-cost').addEventListener('click', () => {
+  addEvent(state.events, 'cost', onListMutated);
+});
+document.getElementById('btn-add-receipt').addEventListener('click', () => {
+  addEvent(state.events, 'receipt', onListMutated);
 });
 
 document.getElementById('btn-add-spending').addEventListener('click', () => {

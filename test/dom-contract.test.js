@@ -17,7 +17,7 @@ test('every registered form field has exactly one matching HTML control', () => 
 
 test('application shell contains required accessible output and workflow targets', () => {
   for (const id of [
-    'events-list', 'form-errors', 'warnings', 'nw-chart', 'chart-summary',
+    'costs-list', 'btn-add-cost', 'receipts-list', 'btn-add-receipt', 'form-errors', 'warnings', 'nw-chart', 'chart-summary',
     'results', 'save-status', 'save-select', 'btn-run', 'btn-save', 'btn-delete',
     'btn-undo', 'btn-redo',
     'spending-list', 'btn-add-spending', 'uk-move-costs-list', 'btn-add-uk-move-cost',
@@ -36,12 +36,14 @@ test('application shell contains required accessible output and workflow targets
   assert.match(html, /Auto-refresh/);
 });
 
-test('the panel follows the life plan: NL, move, renting, purchase, spending, ad hoc, pensions, tax', () => {
+test('the panel follows the life plan: NL, move, renting, purchase, spending, ad hoc costs and receipts, pensions, tax', () => {
   const order = ['id="salary"', 'id="houseSaleYear"', 'id="rentMonths"', 'id="housePurchasePrice"',
-    'id="spending-list"', 'id="events-list"', 'id="drawdowns-list"', 'id="spUser"', 'id="taxPayers"'];
+    'id="spending-list"', 'id="costs-list"', 'id="receipts-list"', 'id="drawdowns-list"', 'id="spUser"', 'id="taxPayers"'];
   const positions = order.map(marker => html.indexOf(marker));
   positions.forEach((position, i) => assert.ok(position > 0, order[i]));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);
   // The purchase date is derived, not entered.
   assert.doesNotMatch(html, /id=["']housePurchaseYear["']/);
+  // Costs and receipts are separate lists, not one list with a type dropdown.
+  assert.doesNotMatch(html, /id=["']events-list["']/);
 });
