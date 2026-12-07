@@ -65,8 +65,8 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .pension-accounts { margin-top: 4px; border: 1px solid #eee; border-radius: 4px; background: #fafbfc; }
 .pension-accounts summary { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #1a6eb5; cursor: pointer; padding: 5px 8px; user-select: none; list-style: none; }
 .pension-accounts summary::-webkit-details-marker { display: none; }
-.pension-accounts summary::before { content: '\\25B6'; font-size: 8px; margin-right: 5px; display: inline-block; }
-.pension-accounts[open] summary::before { content: '\\25BC'; }
+.pension-accounts summary::before { content: '\25B6'; font-size: 8px; margin-right: 5px; display: inline-block; }
+.pension-accounts[open] summary::before { content: '\25BC'; }
 .pension-accounts[open] summary { border-bottom: 1px solid #eee; }
 .pension-account-grid { padding: 6px 8px 8px; }
 .pension-account-heading, .pension-account-row { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 6px; align-items: center; }
