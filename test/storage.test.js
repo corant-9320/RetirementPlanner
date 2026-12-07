@@ -22,10 +22,20 @@ class MemoryStorage {
   setItem(key, value) { this.values.set(key, String(value)); }
 }
 
+function accountValues(raw = {}) {
+  return {
+    pensionAviva10285779: raw.pensionAviva10285779 ?? '0',
+    pensionAviva1737236: raw.pensionAviva1737236 ?? '0',
+    pensionAviva1737246: raw.pensionAviva1737246 ?? '0',
+    pensionAviva1737221: raw.pensionAviva1737221 ?? '0',
+    pensionStandardLifeD2025994000: raw.pensionStandardLifeD2025994000 ?? '0',
+  };
+}
+
 function snapshot() {
   return {
     fieldCurrency: { salary: 'GBP' },
-    rawValues: { salary: '1000' },
+    rawValues: { salary: '1000', ...accountValues({ pensionAviva10285779: '1000' }) },
     plainValues: { monthsWork: '12' },
     selectValues: { spUserQ: '0.5' },
     events: [{ fractYear: 2030.25, amount: 500, description: 'Gift', currency: 'GBP' }],
@@ -40,7 +50,7 @@ function snapshot() {
 function v1Snapshot() {
   return {
     fieldCurrency: { salary: 'GBP' },
-    rawValues: { salary: '1000' },
+    rawValues: { salary: '1000', pension: '1000' },
     plainValues: { monthsWork: '12', drawdownYear: '2044', drawdown: '3.5' },
     selectValues: { spUserQ: '0.5', drawdownQ: '0.25' },
     events: [{ fractYear: 2030.25, amount: 500, description: 'Gift', currency: 'GBP' }],
@@ -49,6 +59,7 @@ function v1Snapshot() {
 
 const migratedV1 = () => ({
   ...v1Snapshot(),
+  rawValues: { ...v1Snapshot().rawValues, ...accountValues({ pensionAviva10285779: '1000' }) },
   plainValues: { monthsWork: '12' },
   selectValues: { spUserQ: '0.5' },
   drawdowns: [{ year: '2044', quarter: '0.25', rate: '3.5' }],
@@ -79,7 +90,7 @@ test('cloning produces detached current-schema data', () => {
   assert.equal(cloned.rawValues.salary, '1000');
   assert.equal(cloned.events[0].amount, 500);
   assert.equal(cloned.drawdowns[0].rate, '3.5');
-  assert.equal(STORAGE_SCHEMA_VERSION, 2);
+  assert.equal(STORAGE_SCHEMA_VERSION, 3);
 });
 
 test('v1 snapshots migrate their single drawdown into a one-line list', () => {
@@ -97,7 +108,7 @@ test('v1 snapshots migrate their single drawdown into a one-line list', () => {
   assert.equal(migrateSnapshotV1({ events: [] }), null);
 });
 
-test('legacy maps and v1 documents migrate to detached schema-v2 data', () => {
+test('legacy maps and v1 documents migrate to detached schema-v3 data', () => {
   const savedAt = '2024-01-01T00:00:00.000Z';
   const legacy = { Plan: { ...v1Snapshot(), savedAt } };
   const migrated = migrateStorage(legacy);
@@ -111,12 +122,14 @@ test('legacy maps and v1 documents migrate to detached schema-v2 data', () => {
   const v1Doc = { version: 1, scenarios: { Plan: { ...v1Snapshot(), savedAt } } };
   assert.equal(validateStorage(v1Doc), false);
   const fromV1Doc = migrateStorage(v1Doc);
-  assert.equal(fromV1Doc.version, 2);
+  assert.equal(fromV1Doc.version, 3);
   assert.deepEqual(fromV1Doc.scenarios.Plan, { ...migratedV1(), savedAt });
 
   const v2Doc = { version: 2, scenarios: { Plan: { ...snapshot(), savedAt } } };
-  assert.equal(validateStorage(v2Doc), true);
-  assert.deepEqual(migrateStorage(v2Doc).scenarios.Plan, v2Doc.scenarios.Plan);
+  assert.equal(validateStorage(v2Doc), false);
+  const fromV2Doc = migrateStorage(v2Doc);
+  assert.equal(fromV2Doc.version, 3);
+  assert.deepEqual(fromV2Doc.scenarios.Plan, v2Doc.scenarios.Plan);
 
   // A v1-shaped scenario inside a v2 document is malformed, and vice versa.
   assert.equal(migrateStorage({ version: 2, scenarios: { Plan: v1Snapshot() } }), null);
@@ -133,19 +146,19 @@ test('loading from v1 storage returns migrated data without rewriting storage', 
   // The next save upgrades the whole document, keeping the other scenario.
   saveScenario('New', snapshot(), { storage });
   const stored = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(stored.version, 2);
+  assert.equal(stored.version, 3);
   assert.deepEqual(stored.scenarios.Plan, migratedV1());
   assert.deepEqual(stored.scenarios.New.drawdowns, snapshot().drawdowns);
 });
 
-test('save writes schema v2, reports overwrites, and honors overwrite=false', () => {
+test('save writes schema v3, reports overwrites, and honors overwrite=false', () => {
   const storage = new MemoryStorage();
   const input = snapshot();
   assert.deepEqual(saveScenario('Plan', input, { storage }), { ok: true, overwritten: false });
   input.events[0].amount = 999;
 
   const stored = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(stored.version, 2);
+  assert.equal(stored.version, 3);
   assert.equal(stored.scenarios.Plan.events[0].amount, 500);
   assert.equal(typeof stored.scenarios.Plan.savedAt, 'string');
 
@@ -196,12 +209,12 @@ test('read and write failures return meaningful results without throwing', () =>
   });
 });
 
-test('delete reports whether a scenario existed and persists schema v2', () => {
+test('delete reports whether a scenario existed and persists schema v3', () => {
   const storage = new MemoryStorage();
   saveScenario('Plan', snapshot(), { storage });
   assert.deepEqual(deleteScenario('Plan', storage), { ok: true, deleted: true });
   assert.deepEqual(deleteScenario('Plan', storage), { ok: true, deleted: false });
-  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), { version: 2, scenarios: {} });
+  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), { version: 3, scenarios: {} });
 });
 
 test('invalid mutation inputs are rejected without writing', () => {

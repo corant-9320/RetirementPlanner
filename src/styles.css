@@ -60,6 +60,22 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .tax-note { font-size: 10px; color: #666; line-height: 1.45; margin-bottom: 6px; }
 .tax-note strong { color: #444; }
 
+/* ── Pension accounts ── */
+.currency-static { display: flex; align-items: center; padding: 0 8px; border: 1px solid #ccc; border-left: 0; border-radius: 0 3px 3px 0; background: #f0f0f0; color: #555; font-size: 11px; }
+.pension-accounts { margin-top: 4px; border: 1px solid #eee; border-radius: 4px; background: #fafbfc; }
+.pension-accounts summary { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #1a6eb5; cursor: pointer; padding: 5px 8px; user-select: none; list-style: none; }
+.pension-accounts summary::-webkit-details-marker { display: none; }
+.pension-accounts summary::before { content: '\\25B6'; font-size: 8px; margin-right: 5px; display: inline-block; }
+.pension-accounts[open] summary::before { content: '\\25BC'; }
+.pension-accounts[open] summary { border-bottom: 1px solid #eee; }
+.pension-account-grid { padding: 6px 8px 8px; }
+.pension-account-heading, .pension-account-row { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 6px; align-items: center; }
+.pension-account-heading { color: #777; font-size: 9px; margin-bottom: 3px; }
+.pension-account-row { margin-bottom: 3px; }
+.pension-account-row label, .pension-account-row span { font-size: 10px; color: #555; }
+.pension-account-row input { width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #ccc; border-radius: 3px; font-size: 11px; background: #fafafa; }
+.pension-account-row input:focus { outline: none; border-color: #1a6eb5; background: #fff; box-shadow: 0 0 0 2px rgba(26,110,181,.12); }
+
 /* ── One-off events ── */
 .event-row { display: grid; grid-template-columns: 112px 1fr 112px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 /* ── Drawdown lines ── */

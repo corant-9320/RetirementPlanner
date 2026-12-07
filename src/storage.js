@@ -1,7 +1,9 @@
 /** Scenario persistence with a versioned, JSON-only localStorage schema. */
 
+import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
+
 export const STORAGE_KEY = 'retirementPlanner_saves';
-export const STORAGE_SCHEMA_VERSION = 2;
+export const STORAGE_SCHEMA_VERSION = 3;
 
 /**
  * Values shown by the original single drawdown fields in index.html. Used when
@@ -56,11 +58,24 @@ function validateFormSnapshotV1(value) {
   }
 }
 
-/** Validate the serialisable shape returned by snapshotForm(). */
-export function validateFormSnapshot(value) {
+/** Schema-v2 snapshot: current drawdown list, before pension account balances. */
+function validateFormSnapshotV2(value) {
   try {
     return validateFormSnapshotV1(value) &&
       Array.isArray(value.drawdowns) && value.drawdowns.every(isDrawdownLine);
+  } catch {
+    return false;
+  }
+}
+
+function hasPensionAccounts(value) {
+  return PENSION_ACCOUNT_IDS.every(id => typeof value.rawValues?.[id] === 'string');
+}
+
+/** Validate the serialisable shape returned by the current snapshot. */
+export function validateFormSnapshot(value) {
+  try {
+    return validateFormSnapshotV2(value) && hasPensionAccounts(value);
   } catch {
     return false;
   }
@@ -104,11 +119,33 @@ export function migrateSnapshotV1(value) {
     }],
   };
   if (Object.hasOwn(value, 'savedAt')) migrated.savedAt = value.savedAt;
-  return migrated;
+  return migrateSnapshotV2(migrated);
+}
+
+/** Add the account fields introduced in schema v3. Legacy pot value is placed
+ * in the first Aviva account so existing scenarios retain their total. */
+export function migrateSnapshotV2(value) {
+  if (!validateFormSnapshotV2(value)) return null;
+  const rawValues = { ...value.rawValues };
+  PENSION_ACCOUNT_IDS.forEach((id, index) => {
+    if (!Object.hasOwn(rawValues, id)) rawValues[id] = index === 0 ? (rawValues.pension ?? '0') : '0';
+  });
+  return {
+    fieldCurrency: { ...value.fieldCurrency },
+    rawValues,
+    plainValues: { ...value.plainValues },
+    selectValues: { ...value.selectValues },
+    events: value.events.map(event => ({ ...event })),
+    drawdowns: value.drawdowns.map(line => ({ ...line })),
+    ...(Object.hasOwn(value, 'savedAt') ? { savedAt: value.savedAt } : {}),
+  };
 }
 
 function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
-  const current = sourceVersion === STORAGE_SCHEMA_VERSION ? value : migrateSnapshotV1(value);
+  let current;
+  if (sourceVersion === STORAGE_SCHEMA_VERSION) current = value;
+  else if (sourceVersion === 2) current = migrateSnapshotV2(value);
+  else current = migrateSnapshotV2(migrateSnapshotV1(value));
   if (!current) return null;
   const snapshot = cloneFormSnapshot(current);
   if (!snapshot) return null;
@@ -120,9 +157,9 @@ function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
 }
 
 /**
- * Convert the legacy root scenario map (unversioned, v1 snapshot shape), a v1
- * document, or a v2 document to the current schema. This helper is pure and
- * returns null rather than throwing for malformed data.
+ * Convert the legacy root scenario map (unversioned v1 snapshot shape), a v1,
+ * v2, or v3 document to the current schema. This helper is pure and returns
+ * null rather than throwing for malformed data.
  */
 export function migrateStorage(value) {
   try {
@@ -132,7 +169,7 @@ export function migrateStorage(value) {
     if (!Object.hasOwn(value, 'version')) {
       source = value;
       sourceVersion = 1;
-    } else if (value.version === 1 || value.version === STORAGE_SCHEMA_VERSION) {
+    } else if (value.version === 1 || value.version === 2 || value.version === STORAGE_SCHEMA_VERSION) {
       source = value.scenarios;
       sourceVersion = value.version;
     }

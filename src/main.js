@@ -14,6 +14,8 @@ import {
   attachMoneyFormatting,
   initCurrencyToggles,
   initFormAccessibility,
+  initPensionAccounts,
+  updatePensionTotal,
   restoreForm,
   snapshotForm,
 } from './form.js';
@@ -115,6 +117,7 @@ document.querySelectorAll('.money-wrap input[type=text]').forEach(attachMoneyFor
 // ── Init labels and currency toggles ─────────────
 initFormAccessibility();
 initCurrencyToggles();
+initPensionAccounts();
 
 // ── Events list helper ──────────────────────────
 function reRenderEvents() {
@@ -147,6 +150,7 @@ function applyRestoredLists(restoredEvents, restoredDrawdowns) {
   state.drawdowns = restoredDrawdowns;
   reRenderEvents();
   reRenderDrawdowns();
+  updatePensionTotal();
 }
 
 reRenderDrawdowns();

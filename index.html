@@ -200,13 +200,24 @@
       <div class="section">
         <div class="section-title">Private Pension</div>
         <div class="row">
-          <div class="field"><label>Current pot</label>
-            <div class="money-wrap"><input type="text" id="pension" value="200,000" /><div class="cur-toggle" data-id="pension"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+          <div class="field"><label>Current pot (total)</label>
+            <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" /><span class="currency-static">£</span></div>
           </div>
           <div class="field"><label>Return rate % (real)</label>
             <input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" />
           </div>
         </div>
+        <details class="pension-accounts">
+          <summary>Pension accounts</summary>
+          <div class="pension-account-grid">
+            <div class="pension-account-heading"><span>Provider</span><span>Account</span><span>Balance (£)</span></div>
+            <div class="pension-account-row"><label for="pensionAviva10285779">Aviva</label><span>10285779</span><input type="text" id="pensionAviva10285779" value="200,000" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737236">Aviva</label><span>1737236</span><input type="text" id="pensionAviva1737236" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737246">Aviva</label><span>1737246</span><input type="text" id="pensionAviva1737246" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737221">Aviva</label><span>1737221</span><input type="text" id="pensionAviva1737221" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><input type="text" id="pensionStandardLifeD2025994000" value="0" /></div>
+          </div>
+        </details>
         <div class="drawdown-head" aria-hidden="true"><span>Drawdown from (year + quarter)</span><span>Annual drawdown %</span><span></span></div>
         <div id="drawdowns-list"></div>
         <button class="btn-sm" id="btn-add-drawdown" type="button">＋ Add drawdown line</button>

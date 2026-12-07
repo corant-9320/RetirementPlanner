@@ -3,6 +3,7 @@
  */
 
 import { formatMoney, currentFractYear } from './utils.js';
+import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
 
 // ── Currency state ──────────────────────────────
 const fieldCurrency = {};
@@ -103,6 +104,31 @@ function readMoney(id) {
   return fieldCurrency[id] === 'EUR' ? raw * eurGbpRate() : raw;
 }
 
+function readMoneyOrZero(id) {
+  const value = readMoney(id);
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Keep the read-only Current pot total in step with account balances. */
+export function updatePensionTotal() {
+  const total = PENSION_ACCOUNT_IDS.reduce((sum, id) => sum + readMoneyOrZero(id), 0);
+  const totalEl = document.getElementById('pension');
+  if (totalEl) totalEl.value = formatMoney(total);
+  return total;
+}
+
+/** Attach formatting and total updates to the pension account inputs. */
+export function initPensionAccounts() {
+  PENSION_ACCOUNT_IDS.forEach(id => {
+    const input = document.getElementById(id);
+    if (!input) return;
+    attachMoneyFormatting(input);
+    input.addEventListener('input', updatePensionTotal);
+    input.addEventListener('change', updatePensionTotal);
+  });
+  updatePensionTotal();
+}
+
 function readPlain(id) {
   return strictNumber(document.getElementById(id)?.value ?? '');
 }
@@ -115,7 +141,7 @@ function readYQ(yearId, qId) {
 // Add every persisted form control here so snapshots and restore stay aligned.
 export const FIELD_SCHEMA = Object.freeze([
   ...[
-    'salary', 'savings', 'pension', 'spUser', 'spUser2', 'spSpouse',
+    'salary', 'savings', 'pension', ...PENSION_ACCOUNT_IDS, 'spUser', 'spUser2', 'spSpouse',
     'mortgageRem', 'mortgagePay', 'mortgageCapital', 'houseValue',
     'rentMonthly', 'housePurchasePrice', 'targetSpend',
   ].map(id => ({ id, kind: 'money' })),
@@ -193,7 +219,7 @@ export function readParams(events, drawdowns) {
     savings: readMoney('savings'),
     savingsRate: readPlain('savingsRate') / 100,
     borrowRate: readPlain('borrowRate') / 100,
-    pension: readMoney('pension'),
+    pension: PENSION_ACCOUNT_IDS.reduce((sum, id) => sum + readMoneyOrZero(id), 0),
     pensionRate: readPlain('pensionRate') / 100,
     drawdowns: drawdownParams(drawdowns),
     spUser: readMoney('spUser'),
