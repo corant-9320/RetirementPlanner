@@ -46,12 +46,14 @@ const drawdownsListEl = document.getElementById('drawdowns-list');
 const saveSelectEl = document.getElementById('save-select');
 const saveNameEl = document.getElementById('save-name');
 const saveStatusEl = document.getElementById('save-status');
+const autoRefreshEl = document.getElementById('auto-refresh');
 const formErrorsEl = document.getElementById('form-errors');
 const undoBtnEl = document.getElementById('btn-undo');
 const redoBtnEl = document.getElementById('btn-redo');
 
 // ── Status flash ────────────────────────────────
 let statusTimer;
+let autoRefreshTimer;
 function setStatus(msg, isError, durationMs = 3000) {
   saveStatusEl.textContent = msg;
   saveStatusEl.classList.toggle('status-error', Boolean(isError));
@@ -79,6 +81,15 @@ function controlIdFor(field) {
   if (line) return drawdownControlId(Number(line[1]), line[2] === 'rate' ? 'rate' : 'year');
   if (field === 'drawdowns') return 'btn-add-drawdown';
   return VALIDATION_FIELD_IDS[field] || field;
+}
+
+function scheduleAutoRefresh() {
+  if (!autoRefreshEl.checked) return;
+  clearTimeout(autoRefreshTimer);
+  autoRefreshTimer = setTimeout(() => {
+    autoRefreshTimer = null;
+    runSimulation();
+  }, 250);
 }
 
 function showValidationErrors(errors) {
@@ -128,6 +139,7 @@ function reRenderEvents() {
 function onEventsMutated() {
   reRenderEvents();
   paramHistory.record();
+  scheduleAutoRefresh();
 }
 
 // ── Drawdown lines helper ───────────────────────
@@ -142,6 +154,7 @@ function reRenderDrawdowns() {
 function onDrawdownsMutated() {
   reRenderDrawdowns();
   paramHistory.record();
+  scheduleAutoRefresh();
 }
 
 /** Apply restored list state (from history or a loaded scenario). */
@@ -182,10 +195,20 @@ redoBtnEl.addEventListener('click', () => {
 // Any committed field change, quarter selection, or currency toggle is a step.
 // (#drawdowns-list sits inside #form-grid.)
 document.addEventListener('change', e => {
-  if (e.target.closest('#form-grid, #events-list')) paramHistory.record();
+  if (e.target.closest('#form-grid, #events-list')) {
+    paramHistory.record();
+    scheduleAutoRefresh();
+  }
 });
 document.addEventListener('click', e => {
-  if (e.target.closest('.cur-toggle button')) paramHistory.record();
+  if (e.target.closest('.cur-toggle button')) {
+    paramHistory.record();
+    scheduleAutoRefresh();
+  }
+});
+
+autoRefreshEl.addEventListener('change', () => {
+  if (autoRefreshEl.checked) runSimulation();
 });
 
 // Keyboard: Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo.

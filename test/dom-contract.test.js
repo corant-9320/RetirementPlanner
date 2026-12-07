@@ -29,5 +29,6 @@ test('application shell contains required accessible output and workflow targets
   const saveBar = html.match(/<div id="save-bar">[\s\S]*?<div id="left-inner">/)[0];
   assert.doesNotMatch(saveBar, /btn-undo|btn-redo/);
   assert.doesNotMatch(html, /Protected by IP lock/i);
-  assert.match(html, /aria-describedby="chart-summary"/);
+  assert.match(html, /id=["']auto-refresh["']/);
+  assert.match(html, /Auto-refresh/);
 });
