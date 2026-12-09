@@ -23,7 +23,7 @@ import {
 } from './form.js';
 import { renderEvents, addEvent, eventControlId } from './events.js';
 import { renderDrawdowns, addDrawdown, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
-import { renderSpending, addSpending, defaultSpendingLines, spendingControlId } from './spending.js';
+import { renderSpending, addSpending, defaultSpendingLines, spendingControlId, SPENDING_PERIODS } from './spending.js';
 import { renderMoveCosts, addMoveCost, moveCostsTotal, moveCostControlId } from './moveCosts.js';
 import { refreshAnchoredDates } from './listControls.js';
 import { renderResults } from './render.js';
@@ -39,7 +39,7 @@ import {
 const state = {
   events: [],
   drawdowns: defaultDrawdownLines(),
-  ukSpending: defaultSpendingLines(),
+  ukSpending: defaultSpendingLines(readPlanDates()),
   ukMoveCosts: [],
   purchaseMoveCosts: [],
   expandedYears: new Set(),
@@ -52,7 +52,11 @@ const state = {
 const costsListEl = document.getElementById('costs-list');
 const receiptsListEl = document.getElementById('receipts-list');
 const drawdownsListEl = document.getElementById('drawdowns-list');
-const spendingListEl = document.getElementById('spending-list');
+const spendingListEls = {
+  pre: document.getElementById('spending-list'),
+  one: document.getElementById('spending-one-list'),
+  both: document.getElementById('spending-both-list'),
+};
 const ukMoveCostsListEl = document.getElementById('uk-move-costs-list');
 const purchaseMoveCostsListEl = document.getElementById('purchase-move-costs-list');
 const formGridEl = document.getElementById('form-grid');
@@ -184,6 +188,12 @@ function setText(id, text) {
 }
 
 const fmtDate = fy => (Number.isFinite(fy) ? fmtYQ(fy) : '?');
+const fmtPhaseStart = (label, fy) => {
+  if (!Number.isFinite(fy)) return label;
+  const year = Math.floor(fy);
+  const quarter = Math.round((fy - year) * 4) + 1;
+  return `${label} (starts Q${quarter} ${year})`;
+};
 
 /** Refresh every value derived from the plan inputs (dates, totals). */
 function refreshDerived() {
@@ -191,6 +201,8 @@ function refreshDerived() {
   refreshAnchoredDates(formGridEl, dates);
 
   setText('derived-purchase-date', fmtDate(dates.ukPurchase));
+  setText('derived-one-pension-start', fmtPhaseStart('One Pension', dates.onePension));
+  setText('derived-both-pensions-start', fmtPhaseStart('Both Pensions', dates.bothPensions));
 
   const eurGbp = readEurGbp();
   const total = (costs, label) => (costs.length
@@ -217,7 +229,13 @@ function renderLists() {
     onOptimise: optimiseDrawdownLine,
     getDates: readPlanDates,
   });
-  renderSpending(spendingListEl, state.ukSpending, { onChanged: onListMutated, getDates: readPlanDates });
+  SPENDING_PERIODS.forEach(period => {
+    renderSpending(spendingListEls[period], state.ukSpending, {
+      period,
+      onChanged: onListMutated,
+      getDates: readPlanDates,
+    });
+  });
   renderMoveCosts(ukMoveCostsListEl, state.ukMoveCosts, {
     list: 'uk-move-cost', label: 'UK move cost', onChanged: onListMutated,
   });
@@ -311,7 +329,13 @@ document.getElementById('btn-add-receipt').addEventListener('click', () => {
 });
 
 document.getElementById('btn-add-spending').addEventListener('click', () => {
-  addSpending(state.ukSpending, onListMutated, readPlanDates());
+  addSpending(state.ukSpending, onListMutated, readPlanDates(), 'pre');
+});
+document.getElementById('btn-add-spending-one').addEventListener('click', () => {
+  addSpending(state.ukSpending, onListMutated, readPlanDates(), 'one');
+});
+document.getElementById('btn-add-spending-both').addEventListener('click', () => {
+  addSpending(state.ukSpending, onListMutated, readPlanDates(), 'both');
 });
 document.getElementById('btn-add-uk-move-cost').addEventListener('click', () => {
   addMoveCost(state.ukMoveCosts, onListMutated);

@@ -23,6 +23,8 @@ test('application shell contains required accessible output and workflow targets
     'spending-list', 'btn-add-spending', 'uk-move-costs-list', 'btn-add-uk-move-cost',
     'purchase-move-costs-list', 'btn-add-purchase-move-cost', 'drawdowns-list', 'btn-add-drawdown',
     'derived-purchase-date',
+    'spending-one-list', 'btn-add-spending-one', 'spending-both-list', 'btn-add-spending-both',
+    'derived-one-pension-start', 'derived-both-pensions-start',
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
@@ -46,4 +48,10 @@ test('the panel follows the life plan: NL, move, renting, purchase, spending, ad
   assert.doesNotMatch(html, /id=["']housePurchaseYear["']/);
   // Costs and receipts are separate lists, not one list with a type dropdown.
   assert.doesNotMatch(html, /id=["']events-list["']/);
+  // The drawdown note has been removed; the spending periods are split into
+  // pre-pension, one-pension and both-pensions groups.
+  assert.doesNotMatch(html, /No drawdown while in NL/);
+  assert.match(html, /Pre-Pension/);
+  assert.match(html, /One Pension/);
+  assert.match(html, /Both Pensions/);
 });

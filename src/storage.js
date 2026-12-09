@@ -1,9 +1,15 @@
 /** Scenario persistence with a versioned, JSON-only localStorage schema. */
 
 import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
+import {
+  pensionPhaseDates,
+  resolveLineStart,
+  spendingPeriodForStart,
+  strictNumber,
+} from './plan.js';
 
 export const STORAGE_KEY = 'retirementPlanner_saves';
-export const STORAGE_SCHEMA_VERSION = 4;
+export const STORAGE_SCHEMA_VERSION = 5;
 
 /**
  * Values shown by the original single drawdown fields in index.html. Used when
@@ -84,15 +90,26 @@ function validateFormSnapshotV3(value) {
 const isCurrency = value => value === 'GBP' || value === 'EUR';
 const isAnchor = (value, allowed) => typeof value === 'string' && allowed.includes(value);
 const DRAWDOWN_ANCHORS = ['custom', 'ukMove', 'statePension'];
-const SPENDING_ANCHORS = ['custom', 'ukMove', 'ukPurchase'];
+const SPENDING_ANCHORS_V4 = ['custom', 'ukMove', 'ukPurchase'];
+const SPENDING_ANCHORS = ['custom', 'ukMove', 'ukPurchase', 'onePension', 'bothPensions'];
+const SPENDING_PERIODS = ['pre', 'one', 'both'];
 
-function isSpendingLine(value) {
+function hasSpendingLineShape(value, anchors) {
   return isRecord(value) &&
-    isAnchor(value.anchor, SPENDING_ANCHORS) &&
+    isAnchor(value.anchor, anchors) &&
     typeof value.year === 'string' &&
     typeof value.quarter === 'string' &&
     typeof value.amount === 'string' &&
     isCurrency(value.currency);
+}
+
+function isSpendingLineV4(value) {
+  return hasSpendingLineShape(value, SPENDING_ANCHORS_V4);
+}
+
+function isSpendingLine(value) {
+  return hasSpendingLineShape(value, SPENDING_ANCHORS) &&
+    isAnchor(value.period, SPENDING_PERIODS);
 }
 
 function isMoveCost(value) {
@@ -102,15 +119,28 @@ function isMoveCost(value) {
     isCurrency(value.currency);
 }
 
-/** Validate the serialisable shape returned by the current snapshot (schema v4). */
+function validateLifePlanShape(value, spendingLineValid) {
+  return validateFormSnapshotV3(value) &&
+    value.events.every(event => event.kind === 'cost' || event.kind === 'receipt') &&
+    value.drawdowns.every(line => isAnchor(line.anchor, DRAWDOWN_ANCHORS)) &&
+    Array.isArray(value.ukSpending) && value.ukSpending.every(spendingLineValid) &&
+    Array.isArray(value.ukMoveCosts) && value.ukMoveCosts.every(isMoveCost) &&
+    Array.isArray(value.purchaseMoveCosts) && value.purchaseMoveCosts.every(isMoveCost);
+}
+
+/** Schema-v4 snapshot: life-plan lists, before spending periods gained a phase. */
+function validateFormSnapshotV4(value) {
+  try {
+    return validateLifePlanShape(value, isSpendingLineV4);
+  } catch {
+    return false;
+  }
+}
+
+/** Validate the serialisable shape returned by the current snapshot (schema v5). */
 export function validateFormSnapshot(value) {
   try {
-    return validateFormSnapshotV3(value) &&
-      value.events.every(event => event.kind === 'cost' || event.kind === 'receipt') &&
-      value.drawdowns.every(line => isAnchor(line.anchor, DRAWDOWN_ANCHORS)) &&
-      Array.isArray(value.ukSpending) && value.ukSpending.every(isSpendingLine) &&
-      Array.isArray(value.ukMoveCosts) && value.ukMoveCosts.every(isMoveCost) &&
-      Array.isArray(value.purchaseMoveCosts) && value.purchaseMoveCosts.every(isMoveCost);
+    return validateLifePlanShape(value, isSpendingLine);
   } catch {
     return false;
   }
@@ -130,7 +160,14 @@ export function cloneFormSnapshot(value) {
     drawdowns: value.drawdowns.map(line => ({
       anchor: line.anchor, year: line.year, quarter: line.quarter, rate: line.rate,
     })),
-    ukSpending: value.ukSpending.map(line => ({ ...line })),
+    ukSpending: value.ukSpending.map(line => ({
+      period: line.period,
+      anchor: line.anchor,
+      year: line.year,
+      quarter: line.quarter,
+      amount: line.amount,
+      currency: line.currency,
+    })),
     ukMoveCosts: value.ukMoveCosts.map(cost => ({ ...cost })),
     purchaseMoveCosts: value.purchaseMoveCosts.map(cost => ({ ...cost })),
   };
@@ -234,12 +271,66 @@ export function migrateSnapshotV3(value) {
   };
 }
 
+/** Plan dates needed to place v4 spending lines into their pension phases. */
+function snapshotPlanDates(value) {
+  const plain = id => strictNumber(value.plainValues?.[id]);
+  const quarter = id => strictNumber(value.selectValues?.[id] ?? '0');
+  const money = id => {
+    const raw = value.rawValues?.[id];
+    return typeof raw === 'string' ? strictNumber(raw.replace(/,/g, '')) : undefined;
+  };
+  const spUserFY = plain('spUserYear') + quarter('spUserQ');
+  const spUser2FY = plain('spUser2Year') + quarter('spUser2Q');
+  const spSpouseFY = plain('spSpouseYear') + quarter('spSpouseQ');
+  const houseSaleFY = plain('houseSaleYear') + quarter('houseSaleQ');
+  const rentMonths = plain('rentMonths');
+  return {
+    ukMove: houseSaleFY,
+    ukPurchase: houseSaleFY + rentMonths / 12,
+    statePension: spUserFY,
+    ...pensionPhaseDates({
+      spUserFY,
+      spUser2FY,
+      spSpouseFY,
+      spUser: money('spUser'),
+      spUser2: money('spUser2'),
+      spSpouse: money('spSpouse'),
+    }),
+  };
+}
+
+/**
+ * Convert a schema-v4 snapshot to schema v5. The only shape change is the
+ * `period` on each UK spending line; its start, amount and currency are
+ * untouched, so the simulated plan is unchanged. Pure; null for invalid input.
+ */
+export function migrateSnapshotV4(value) {
+  if (!validateFormSnapshotV4(value)) return null;
+  const dates = snapshotPlanDates(value);
+  return {
+    fieldCurrency: { ...value.fieldCurrency },
+    rawValues: { ...value.rawValues },
+    plainValues: { ...value.plainValues },
+    selectValues: { ...value.selectValues },
+    events: value.events.map(event => ({ ...event })),
+    drawdowns: value.drawdowns.map(line => ({ ...line })),
+    ukSpending: value.ukSpending.map(line => ({
+      ...line,
+      period: spendingPeriodForStart(resolveLineStart(line, dates), dates),
+    })),
+    ukMoveCosts: value.ukMoveCosts.map(cost => ({ ...cost })),
+    purchaseMoveCosts: value.purchaseMoveCosts.map(cost => ({ ...cost })),
+    ...(Object.hasOwn(value, 'savedAt') ? { savedAt: value.savedAt } : {}),
+  };
+}
+
 function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
   let current;
   if (sourceVersion === STORAGE_SCHEMA_VERSION) current = value;
-  else if (sourceVersion === 3) current = migrateSnapshotV3(value);
-  else if (sourceVersion === 2) current = migrateSnapshotV3(migrateSnapshotV2(value));
-  else current = migrateSnapshotV3(migrateSnapshotV2(migrateSnapshotV1(value)));
+  else if (sourceVersion === 4) current = migrateSnapshotV4(value);
+  else if (sourceVersion === 3) current = migrateSnapshotV4(migrateSnapshotV3(value));
+  else if (sourceVersion === 2) current = migrateSnapshotV4(migrateSnapshotV3(migrateSnapshotV2(value)));
+  else current = migrateSnapshotV4(migrateSnapshotV3(migrateSnapshotV2(migrateSnapshotV1(value))));
   if (!current) return null;
   const snapshot = cloneFormSnapshot(current);
   if (!snapshot) return null;
@@ -263,7 +354,7 @@ export function migrateStorage(value) {
     if (!Object.hasOwn(value, 'version')) {
       source = value;
       sourceVersion = 1;
-    } else if ([1, 2, 3, STORAGE_SCHEMA_VERSION].includes(value.version)) {
+    } else if ([1, 2, 3, 4, STORAGE_SCHEMA_VERSION].includes(value.version)) {
       source = value.scenarios;
       sourceVersion = value.version;
     }

@@ -1,17 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planDates, resolveLineStart, strictNumber } from '../src/plan.js';
+import { planDates, resolveLineStart, strictNumber, pensionPhaseDates, spendingPeriodForStart } from '../src/plan.js';
 import {
   drawdownParams, spendingParams, movingCostParams, eventParams, cloneLists,
 } from '../src/form.js';
+import { addSpending, defaultSpendingLines } from '../src/spending.js';
 
-const dates = planDates({ houseSaleFY: 2040.25, rentMonths: 12, spUserFY: 2043.5 });
+const dates = planDates({
+  houseSaleFY: 2040.25, rentMonths: 12, spUserFY: 2043.5, spUser2FY: 2043.5, spSpouseFY: 2046,
+});
 
 test('plan dates derive the purchase from the move plus the rental period', () => {
-  assert.deepEqual(dates, { ukMove: 2040.25, ukPurchase: 2041.25, statePension: 2043.5 });
+  assert.deepEqual(dates, {
+    ukMove: 2040.25, ukPurchase: 2041.25, statePension: 2043.5, onePension: 2043.5, bothPensions: 2046,
+  });
   assert.equal(planDates({ houseSaleFY: 2040, rentMonths: 0, spUserFY: 2050 }).ukPurchase, 2040);
   assert.equal(planDates({ houseSaleFY: 2040, rentMonths: 18, spUserFY: 2050 }).ukPurchase, 2041.5);
   assert.ok(Number.isNaN(planDates({ houseSaleFY: NaN, rentMonths: 12, spUserFY: 2050 }).ukPurchase));
+});
+
+test('pension phases start at the first partner pension and the second partner pension', () => {
+  assert.deepEqual(
+    pensionPhaseDates({ spUserFY: 2033.5, spUser2FY: 2033.5, spSpouseFY: 2039.5 }),
+    { onePension: 2033.5, bothPensions: 2039.5 },
+  );
+  // The owner's second stream does not delay the both-pensions phase.
+  assert.deepEqual(
+    pensionPhaseDates({ spUserFY: 2033.5, spUser2FY: 2045, spSpouseFY: 2039.5 }),
+    { onePension: 2033.5, bothPensions: 2039.5 },
+  );
+  // A spouse who starts first still gives the one-pension phase.
+  assert.deepEqual(
+    pensionPhaseDates({ spUserFY: 2041, spUser2FY: 2041, spSpouseFY: 2033.5 }),
+    { onePension: 2033.5, bothPensions: 2041 },
+  );
+  assert.deepEqual(
+    pensionPhaseDates({ spUserFY: 2033.5, spUser2FY: NaN, spSpouseFY: NaN }),
+    { onePension: 2033.5, bothPensions: 2033.5 },
+  );
+  // Zero-amount streams are not in payment and do not start a phase.
+  assert.deepEqual(
+    pensionPhaseDates({
+      spUserFY: 2045, spUser2FY: 2041, spSpouseFY: 2039.5,
+      spUser: 10000, spUser2: 0, spSpouse: 9000,
+    }),
+    { onePension: 2039.5, bothPensions: 2045 },
+  );
+  assert.deepEqual(
+    pensionPhaseDates({
+      spUserFY: 2045, spUser2FY: 2041, spSpouseFY: 2039.5,
+      spUser: 10000, spUser2: 0, spSpouse: 0,
+    }),
+    { onePension: 2045, bothPensions: 2045 },
+  );
+  assert.ok(Number.isNaN(pensionPhaseDates({}).onePension));
+});
+
+test('spending periods are assigned by start date at pension-phase boundaries', () => {
+  const phases = { onePension: 2033.5, bothPensions: 2039.5 };
+  assert.equal(spendingPeriodForStart(2033.25, phases), 'pre');
+  assert.equal(spendingPeriodForStart(2033.5, phases), 'one');
+  assert.equal(spendingPeriodForStart(2039.25, phases), 'one');
+  assert.equal(spendingPeriodForStart(2039.5, phases), 'both');
+  assert.equal(spendingPeriodForStart(NaN, phases), 'pre');
+  assert.equal(spendingPeriodForStart(2030, {}), 'pre');
 });
 
 test('anchored lines follow the plan dates; custom lines use their own date', () => {
@@ -57,11 +109,36 @@ test('ad hoc entries take their sign from their kind, never from the typed amoun
   ]).map(event => event.amount), [-5000, 2000, 100, -100]);
 });
 
+test('adding to an empty spending period avoids a quarter already in use', () => {
+  const dates = { ukMove: 2040, ukPurchase: 2041, onePension: 2041, bothPensions: 2043 };
+  const lines = defaultSpendingLines();
+  let changes = 0;
+  addSpending(lines, () => { changes += 1; }, dates, 'one');
+  assert.equal(changes, 1);
+  const added = lines[lines.length - 1];
+  assert.equal(added.period, 'one');
+  assert.equal(added.anchor, 'custom');
+  assert.equal(added.year, '2041');
+  assert.equal(added.quarter, '0.25');
+
+  const empty = [];
+  addSpending(empty, () => {}, dates, 'one');
+  assert.deepEqual(empty, [
+    { period: 'one', anchor: 'onePension', year: '', quarter: '0', amount: '40,000', currency: 'GBP' },
+  ]);
+
+  assert.deepEqual(
+    defaultSpendingLines({ ukMove: 2040, ukPurchase: 2041, onePension: 2041, bothPensions: 2043 })
+      .map(line => line.period),
+    ['pre', 'one'],
+  );
+});
+
 test('list snapshots are detached and complete', () => {
   const source = {
     events: [{ fractYear: 2030, amount: 1, description: 'a', currency: 'GBP', kind: 'receipt' }],
     drawdowns: [{ anchor: 'ukMove', year: '', quarter: '0', rate: '5' }],
-    ukSpending: [{ anchor: 'ukPurchase', year: '', quarter: '0', amount: '1', currency: 'EUR' }],
+    ukSpending: [{ period: 'pre', anchor: 'ukPurchase', year: '', quarter: '0', amount: '1', currency: 'EUR' }],
     ukMoveCosts: [{ description: 'x', amount: 2, currency: 'GBP' }],
   };
   const lists = cloneLists(source);

@@ -12,6 +12,8 @@ export const ANCHOR_LABELS = Object.freeze({
   ukMove: 'UK move',
   ukPurchase: 'UK purchase',
   statePension: 'State pension',
+  onePension: 'One pension',
+  bothPensions: 'Both pensions',
   custom: 'Date',
 });
 

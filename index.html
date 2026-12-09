@@ -138,12 +138,31 @@
         <span class="derived-inline" id="derived-purchase-move-total"></span>
       </div>
 
-      <!-- UK spending periods -->
+      <!-- UK spending periods, split by state-pension phase -->
       <div class="section">
         <div class="section-title"><span class="stage">5</span> UK spending periods</div>
-        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
-        <div id="spending-list"></div>
-        <button class="btn-sm" id="btn-add-spending" type="button">＋ Add spending period</button>
+
+        <div class="spending-period">
+          <div class="list-head">Pre-Pension</div>
+          <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
+          <div id="spending-list"></div>
+          <button class="btn-sm" id="btn-add-spending" type="button">＋ Add expense period</button>
+        </div>
+
+        <div class="spending-period">
+          <div class="list-head" id="derived-one-pension-start">One Pension (starts Q3 2033)</div>
+          <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
+          <div id="spending-one-list"></div>
+          <button class="btn-sm" id="btn-add-spending-one" type="button">＋ Add expense period</button>
+        </div>
+
+        <div class="spending-period">
+          <div class="list-head" id="derived-both-pensions-start">Both Pensions (starts Q3 2039)</div>
+          <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
+          <div id="spending-both-list"></div>
+          <button class="btn-sm" id="btn-add-spending-both" type="button">＋ Add expense period</button>
+        </div>
+
         <p class="drawdown-note">NL spending applies until the first period starts. Each period applies until the next one starts.</p>
       </div>
 
@@ -185,7 +204,6 @@
         <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Annual drawdown %</span><span></span></div>
         <div id="drawdowns-list"></div>
         <button class="btn-sm" id="btn-add-drawdown" type="button">＋ Add drawdown line</button>
-        <p class="drawdown-note">No drawdown while in NL: lines start at the UK move or later. Each rate applies until the next line starts; 0% pauses drawdown.</p>
       </div>
 
       <!-- State pensions: one row per stream -->

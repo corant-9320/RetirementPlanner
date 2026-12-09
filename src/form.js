@@ -4,7 +4,7 @@
 
 import { formatMoney, currentFractYear } from './utils.js';
 import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
-import { strictNumber, planDates, resolveLineStart } from './plan.js';
+import { strictNumber, planDates, resolveLineStart, SPENDING_PERIODS } from './plan.js';
 
 // ── Currency state ──────────────────────────────
 const fieldCurrency = {};
@@ -144,6 +144,11 @@ export function readPlanDates() {
     houseSaleFY: readYQ('houseSaleYear', 'houseSaleQ'),
     rentMonths: readPlain('rentMonths'),
     spUserFY: readYQ('spUserYear', 'spUserQ'),
+    spUser2FY: readYQ('spUser2Year', 'spUser2Q'),
+    spSpouseFY: readYQ('spSpouseYear', 'spSpouseQ'),
+    spUser: strictMoney(document.getElementById('spUser')?.value ?? ''),
+    spUser2: strictMoney(document.getElementById('spUser2')?.value ?? ''),
+    spSpouse: strictMoney(document.getElementById('spSpouse')?.value ?? ''),
   });
 }
 
@@ -182,6 +187,7 @@ export function cloneDrawdownLines(lines) {
 /** Detached copy of raw UK spending-line UI values. */
 export function cloneSpendingLines(lines) {
   return (lines || []).map(line => ({
+    period: SPENDING_PERIODS.includes(line.period) ? line.period : 'pre',
     anchor: String(line.anchor ?? 'custom'),
     year: String(line.year ?? ''),
     quarter: String(line.quarter ?? '0'),

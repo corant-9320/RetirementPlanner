@@ -106,6 +106,7 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .stage { display: inline-block; min-width: 14px; padding: 0 3px; margin-right: 3px; border-radius: 7px; background: #1a6eb5; color: #fff; text-align: center; letter-spacing: 0; }
 .label-note { font-weight: 400; font-size: 9px; color: #888; }
 .list-head { font-size: 10px; font-weight: 600; color: #444; margin: 6px 0 3px; }
+.spending-period + .spending-period { margin-top: 10px; }
 .derived { font-size: 10px; color: #1a5a2a; background: #f1f8f2; border-left: 2px solid #7bb68a; padding: 3px 6px; margin: 3px 0 4px; line-height: 1.4; }
 .derived:empty { display: none; }
 .derived-inline { font-size: 10px; color: #1a5a2a; margin-left: 6px; }
