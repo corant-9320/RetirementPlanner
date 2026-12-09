@@ -20,10 +20,13 @@ import {
   snapshotForm,
   readPlanDates,
   readEurGbp,
+  getFieldCurrency,
 } from './form.js';
 import { renderEvents, addEvent, eventControlId } from './events.js';
 import { renderDrawdowns, addDrawdown, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
-import { renderSpending, addSpending, defaultSpendingLines, spendingControlId, SPENDING_PERIODS } from './spending.js';
+import {
+  renderSpending, addSpending, ensureSpendingStages, defaultSpendingLines, spendingControlId, SPENDING_PERIODS,
+} from './spending.js';
 import { renderMoveCosts, addMoveCost, moveCostsTotal, moveCostControlId } from './moveCosts.js';
 import { refreshAnchoredDates } from './listControls.js';
 import { renderResults } from './render.js';
@@ -443,6 +446,13 @@ function loadAndRun(name, { asBaseline = false } = {}) {
   if (!result || result.ok === false) return false;
   const saved = result.snapshot ?? result.scenario ?? result.data ?? result.value ?? result;
   restoreForm(saved, applyRestoredLists);
+  // A loaded scenario may leave a spending group empty; start it with a row
+  // that keeps the spending in force unchanged. (Not done for undo/redo.)
+  const nl = {
+    amount: document.getElementById('targetSpend')?.value ?? '',
+    currency: getFieldCurrency().targetSpend,
+  };
+  if (ensureSpendingStages(state.ukSpending, readPlanDates(), nl) > 0) renderLists();
   saveNameEl.value = name;
   saveSelectEl.value = name;
   const ran = runSimulation();

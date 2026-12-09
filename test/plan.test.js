@@ -4,7 +4,8 @@ import { planDates, resolveLineStart, strictNumber, pensionPhaseDates, spendingP
 import {
   drawdownParams, spendingParams, movingCostParams, eventParams, cloneLists,
 } from '../src/form.js';
-import { addSpending, defaultSpendingLines } from '../src/spending.js';
+import { addSpending, ensureSpendingStages, defaultSpendingLines } from '../src/spending.js';
+import { spendingSchedule, spendingAt } from '../src/simulation.js';
 
 const dates = planDates({
   houseSaleFY: 2040.25, rentMonths: 12, spUserFY: 2043.5, spUser2FY: 2043.5, spSpouseFY: 2046,
@@ -153,6 +154,54 @@ test('a row\'s + stays inside its phase and avoids quarters already in use', () 
   const taken = [spendLine('both', 'bothPensions'), spendLine('both', 'custom', { year: '2047' })];
   addSpending(taken, () => {}, spendDates, 'both', 0);
   assert.deepEqual([taken[1].year, taken[1].quarter], ['2047', '0.25']);
+});
+
+test('a loaded scenario gets a starter row in each empty phase without changing spending', () => {
+  const nl = { amount: '30,000', currency: 'GBP' };
+  const lines = [
+    spendLine('pre', 'ukMove', { amount: '40,000' }),
+    spendLine('both', 'custom', { year: '2050', amount: '25,000' }),
+  ];
+  const spendingByQuarter = rows => {
+    const schedule = spendingSchedule(spendingParams(rows, spendDates, 1));
+    const out = [];
+    for (let fq = 2030; fq < 2062; fq += 0.25) out.push(spendingAt(schedule, fq, 30000));
+    return out;
+  };
+  const before = spendingByQuarter(lines);
+
+  assert.equal(ensureSpendingStages(lines, spendDates, nl), 1);
+  assert.deepEqual(lines[2], {
+    period: 'one', anchor: 'onePension', year: '', quarter: '0', amount: '40,000', currency: 'GBP',
+  });
+  assert.deepEqual(spendingByQuarter(lines), before);
+  // Nothing more to add once every phase has a row.
+  assert.equal(ensureSpendingStages(lines, spendDates, nl), 0);
+});
+
+test('starter rows use NL spending when nothing earlier is in force, and skip unusable phases', () => {
+  const nl = { amount: '30,000', currency: 'EUR' };
+  const none = [];
+  assert.equal(ensureSpendingStages(none, spendDates, nl), 3);
+  assert.deepEqual(none.map(line => [line.period, line.anchor, line.amount, line.currency]), [
+    ['pre', 'ukMove', '30,000', 'EUR'],
+    ['one', 'onePension', '30,000', 'EUR'],
+    ['both', 'bothPensions', '30,000', 'EUR'],
+  ]);
+
+  // Phases that start before the UK move cannot hold a UK row.
+  const early = { ukMove: 2040, ukPurchase: 2041, onePension: 2033.5, bothPensions: 2039.5 };
+  const kept = [spendLine('both', 'ukMove')];
+  assert.equal(ensureSpendingStages(kept, early, nl), 0);
+  assert.equal(kept.length, 1);
+
+  // A row already starting in that quarter, or no usable amount, is left alone.
+  const taken = [spendLine('pre', 'custom', { year: '2043' })];
+  assert.equal(ensureSpendingStages(taken, spendDates, nl), 1);
+  assert.ok(!taken.some(line => line.period === 'one'));
+  assert.equal(taken.find(line => line.period === 'both').amount, '40,000');
+  assert.equal(ensureSpendingStages([], spendDates, { amount: '', currency: 'GBP' }), 0);
+  assert.equal(ensureSpendingStages([], spendDates, undefined), 0);
 });
 
 test('adding to an empty phase starts where the phase starts', () => {

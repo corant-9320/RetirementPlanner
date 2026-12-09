@@ -135,6 +135,48 @@ function datedLine(period, fy, template) {
 }
 
 /**
+ * Give every empty group a starter row when a saved scenario is loaded, so
+ * each group has a row to add from. A starter row starts when its group does
+ * and copies the amount already in force then (the latest earlier row, else
+ * the NL figure), so the simulated spending does not change. A group is left
+ * empty when its start is before the UK move (a UK row may not start then),
+ * is unknown, or shares a quarter with an existing row.
+ * @param {{amount:string, currency:string}} [nl] - NL spending as entered
+ * @returns {number} Number of rows added
+ */
+export function ensureSpendingStages(lines, dates, nl) {
+  const moveFY = dates?.ukMove;
+  const starts = { pre: dates?.ukMove, one: dates?.onePension, both: dates?.bothPensions };
+  let added = 0;
+  for (const period of SPENDING_PERIODS) {
+    if (lines.some(line => (line.period || 'pre') === period)) continue;
+    const start = starts[period];
+    if (!Number.isFinite(start) || !Number.isFinite(moveFY) || start < moveFY - 1e-9) continue;
+    if (hasStartAt(lines, dates, start)) continue;
+
+    let source = null;
+    let best = -Infinity;
+    for (const line of lines) {
+      const fy = resolveLineStart(line, dates);
+      if (Number.isFinite(fy) && fy <= start + 1e-9 && fy >= best) { best = fy; source = line; }
+    }
+    const inForce = source || nl;
+    if (!inForce || String(inForce.amount ?? '').trim() === '') continue;
+
+    lines.push({
+      period,
+      anchor: SPENDING_PERIOD_ANCHORS[period][0],
+      year: '',
+      quarter: '0',
+      amount: String(inForce.amount),
+      currency: inForce.currency === 'EUR' ? 'EUR' : 'GBP',
+    });
+    added += 1;
+  }
+  return added;
+}
+
+/**
  * Add a line to one group. After a given row it starts a year after that row
  * (or the next free quarter when a year would leave the group), copying its
  * amount, and is inserted directly below it. With no row to follow, it copies
