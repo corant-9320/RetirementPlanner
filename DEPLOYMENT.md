@@ -1,4 +1,5 @@
 # Deployment — Static S3 Site
+.\deploy.ps1 -SkipInstall -Yes
 
 ## Deployment contract
 
