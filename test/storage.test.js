@@ -318,19 +318,19 @@ test('legacy maps and v1-v6 documents migrate to detached schema-v7 data', () =>
   const v1Doc = { version: 1, scenarios: { Plan: { ...v1Snapshot(), savedAt } } };
   assert.equal(validateStorage(v1Doc), false);
   const fromV1Doc = migrateStorage(v1Doc);
-  assert.equal(fromV1Doc.version, 7);
+  assert.equal(fromV1Doc.version, STORAGE_SCHEMA_VERSION);
   assert.deepEqual(fromV1Doc.scenarios.Plan, { ...migratedV1ToCurrent(), savedAt });
 
   const v3Doc = { version: 3, scenarios: { Plan: { ...v3Snapshot(), savedAt } } };
   assert.equal(validateStorage(v3Doc), false);
   const fromV3Doc = migrateStorage(v3Doc);
-  assert.equal(fromV3Doc.version, 7);
+  assert.equal(fromV3Doc.version, STORAGE_SCHEMA_VERSION);
   assert.deepEqual(fromV3Doc.scenarios.Plan, { ...migratedV3ToCurrent(), savedAt });
 
   const v4Doc = { version: 4, scenarios: { Plan: { ...v4Snapshot(), savedAt } } };
   assert.equal(validateStorage(v4Doc), false);
   const fromV4Doc = migrateStorage(v4Doc);
-  assert.equal(fromV4Doc.version, 7);
+  assert.equal(fromV4Doc.version, STORAGE_SCHEMA_VERSION);
   assert.deepEqual(fromV4Doc.scenarios.Plan.ukSpending.map(line => line.period), ['pre', 'pre', 'one', 'both']);
   assert.deepEqual(fromV4Doc.scenarios.Plan.ukSpending.map(line => line.amount), ['40,000', '38,000', '30,000', '25,000']);
   assert.deepEqual(fromV4Doc.scenarios.Plan.ukSpending.map(line => line.anchor), ['ukMove', 'ukPurchase', 'custom', 'custom']);
@@ -340,7 +340,7 @@ test('legacy maps and v1-v6 documents migrate to detached schema-v7 data', () =>
   const v5Doc = { version: 5, scenarios: { Plan: { ...v5Snapshot(), savedAt } } };
   assert.equal(validateStorage(v5Doc), false);
   const fromV5Doc = migrateStorage(v5Doc);
-  assert.equal(fromV5Doc.version, 7);
+  assert.equal(fromV5Doc.version, STORAGE_SCHEMA_VERSION);
   assert.deepEqual(fromV5Doc.scenarios.Plan, { ...migratedV5ToCurrent(), savedAt });
   // Migrating a v5 document always starts the repeating-cost list empty.
   assert.deepEqual(migrateStorage({ version: 5, scenarios: { Plan: v6Snapshot() } }).scenarios.Plan.repeatingCosts, []);
@@ -348,16 +348,16 @@ test('legacy maps and v1-v6 documents migrate to detached schema-v7 data', () =>
   const v6Doc = { version: 6, scenarios: { Plan: { ...v6Snapshot(), savedAt } } };
   assert.equal(validateStorage(v6Doc), false);
   const fromV6Doc = migrateStorage(v6Doc);
-  assert.equal(fromV6Doc.version, 7);
+  assert.equal(fromV6Doc.version, STORAGE_SCHEMA_VERSION);
   assert.deepEqual(fromV6Doc.scenarios.Plan, {
     ...v6Snapshot(), drawdowns: migratedV5ToCurrent().drawdowns, savedAt,
   });
 
-  const v7Doc = { version: 7, scenarios: { Plan: { ...snapshot(), savedAt } } };
+  const v7Doc = { version: STORAGE_SCHEMA_VERSION, scenarios: { Plan: { ...snapshot(), savedAt } } };
   assert.equal(validateStorage(v7Doc), true);
   assert.deepEqual(migrateStorage(v7Doc).scenarios.Plan, v7Doc.scenarios.Plan);
   // A v6-shaped scenario inside a v7 document is malformed.
-  assert.equal(migrateStorage({ version: 7, scenarios: { Plan: v6Snapshot() } }), null);
+  assert.equal(migrateStorage({ version: STORAGE_SCHEMA_VERSION, scenarios: { Plan: v6Snapshot() } }), null);
   // A v5-shaped scenario inside a v6 document is malformed.
   assert.equal(migrateStorage({ version: 6, scenarios: { Plan: v5Snapshot() } }), null);
   // A v4-shaped scenario inside a v5 document is malformed.
@@ -368,6 +368,9 @@ test('legacy maps and v1-v6 documents migrate to detached schema-v7 data', () =>
   // A v1-shaped scenario inside a v2 document is malformed, and vice versa.
   assert.equal(migrateStorage({ version: 2, scenarios: { Plan: v1Snapshot() } }), null);
   assert.equal(migrateStorage({ version: 99, scenarios: {} }), null);
+  assert.equal(migrateStorage({ version: 0, scenarios: {} }), null);
+  assert.equal(migrateStorage({ version: 1.5, scenarios: {} }), null);
+  assert.equal(migrateStorage({ version: '7', scenarios: {} }), null);
   assert.equal(migrateStorage({ Plan: { events: [] } }), null);
 });
 
@@ -443,7 +446,7 @@ test('loading from v1 storage returns migrated data without rewriting storage', 
   // The next save upgrades the whole document, keeping the other scenario.
   saveScenario('New', snapshot(), { storage });
   const stored = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(stored.version, 7);
+  assert.equal(stored.version, STORAGE_SCHEMA_VERSION);
   assert.deepEqual(stored.scenarios.Plan, migratedV1ToCurrent());
   assert.deepEqual(stored.scenarios.New.drawdowns, snapshot().drawdowns);
 });
@@ -455,7 +458,7 @@ test('save writes schema v7, reports overwrites, and honors overwrite=false', ()
   input.events[0].amount = 999;
 
   const stored = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(stored.version, 7);
+  assert.equal(stored.version, STORAGE_SCHEMA_VERSION);
   assert.equal(stored.scenarios.Plan.events[0].amount, 500);
   assert.equal(typeof stored.scenarios.Plan.savedAt, 'string');
 
@@ -511,7 +514,7 @@ test('delete reports whether a scenario existed and persists schema v7', () => {
   saveScenario('Plan', snapshot(), { storage });
   assert.deepEqual(deleteScenario('Plan', storage), { ok: true, deleted: true });
   assert.deepEqual(deleteScenario('Plan', storage), { ok: true, deleted: false });
-  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), { version: 7, scenarios: {} });
+  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), { version: STORAGE_SCHEMA_VERSION, scenarios: {} });
 });
 
 test('invalid mutation inputs are rejected without writing', () => {

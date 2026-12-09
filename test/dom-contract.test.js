@@ -20,9 +20,8 @@ test('application shell contains required accessible output and workflow targets
     'costs-list', 'receipts-list', 'form-errors', 'warnings', 'nw-chart', 'chart-summary',
     'results', 'save-status', 'save-select', 'btn-run', 'btn-save', 'btn-delete',
     'btn-undo', 'btn-redo',
-    'spending-list', 'spending-one-list', 'spending-both-list',
     'uk-move-costs-list',
-    'purchase-move-costs-list', 'drawdowns-list', 'drawdowns-one-list', 'drawdowns-both-list',
+    'purchase-move-costs-list',
     'derived-purchase-date',
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
@@ -39,9 +38,8 @@ test('application shell contains required accessible output and workflow targets
 
 test('the panel follows the life plan: NL, move, renting, purchase, pension phases with their state pensions, spending and drawdown, ad hoc costs and receipts, private pension', () => {
   const order = ['id="salary"', 'id="houseSaleYear"', 'id="rentMonths"', 'id="housePurchasePrice"',
-    'id="spending-list"', 'id="drawdowns-list"',
-    'id="spUser"', 'id="spUser2"', 'id="spending-one-list"', 'id="drawdowns-one-list"',
-    'id="spSpouse"', 'id="spending-both-list"', 'id="drawdowns-both-list"',
+    'data-phase="pre"', 'data-phase="one"', 'id="spUser"', 'id="spUser2"',
+    'data-phase="both"', 'id="spSpouse"',
     'id="costs-list"', 'id="receipts-list"', 'id="pensionRate"'];
   const positions = order.map(marker => html.indexOf(marker));
   positions.forEach((position, i) => assert.ok(position > 0, order[i]));
@@ -80,8 +78,7 @@ test('each state pension sits in the spending group it starts', () => {
   assert.equal(group('spUser2'), 1);
   assert.equal(group('spIncrease'), 1);
   assert.equal(group('spSpouse'), 2);
-  // Each phase carries its own drawdown lines.
-  assert.equal(group('drawdowns-list'), 0);
-  assert.equal(group('drawdowns-one-list'), 1);
-  assert.equal(group('drawdowns-both-list'), 2);
+  // Spending and drawdown lists are added to each phase by mountPhaseLists()
+  // (covered by test/ui.test.js), so the page has no static list containers.
+  assert.doesNotMatch(html, /id=["'](spending|drawdowns)[-\w]*-list["']/);
 });

@@ -134,16 +134,12 @@
         <div id="purchase-move-costs-list"></div>
       </div>
 
-      <!-- UK pension phases: each has its own spending and drawdown lines -->
-      <div class="section">
+      <!-- UK pension phases. phasedList.js mountPhaseLists() appends the spending and drawdown lists to each data-phase section. -->
+      <div class="section" data-phase="pre">
         <div class="section-title"><span class="stage">5</span> Pre-Pension</div>
-        <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
-        <div id="spending-list"></div>
-        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Pension drawdown % / yr</span><span></span><span></span></div>
-        <div id="drawdowns-list"></div>
       </div>
 
-      <div class="section">
+      <div class="section" data-phase="one">
         <div class="section-title"><span class="stage">6</span> One Pension</div>
         <div class="sp-head" id="sp-head-one" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
         <div id="state-pension-one-list">
@@ -172,13 +168,9 @@
           </div>
           <div class="field"></div>
         </div>
-        <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
-        <div id="spending-one-list"></div>
-        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Pension drawdown % / yr</span><span></span><span></span></div>
-        <div id="drawdowns-one-list"></div>
       </div>
 
-      <div class="section">
+      <div class="section" data-phase="both">
         <div class="section-title"><span class="stage">7</span> Both Pensions</div>
         <div class="sp-head" id="sp-head-both" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
         <div id="state-pension-both-list">
@@ -192,10 +184,6 @@
             </div>
           </div>
         </div>
-        <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
-        <div id="spending-both-list"></div>
-        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Pension drawdown % / yr</span><span></span><span></span></div>
-        <div id="drawdowns-both-list"></div>
       </div>
 
       <!-- Ad hoc one-off entries: costs and receipts in separate lists -->

@@ -27,6 +27,7 @@ import {
   renderSpending, addSpending, ensureSpendingStages, defaultSpendingLines, spendingControlId, SPENDING_PERIODS,
 } from './spending.js';
 import { renderMoveCosts, moveCostControlId } from './moveCosts.js';
+import { mountPhaseLists } from './phasedList.js';
 import { refreshAnchoredDates } from './listControls.js';
 import { renderResults } from './render.js';
 import { createHistory } from './history.js';
@@ -55,19 +56,11 @@ const state = {
 const costsListEl = document.getElementById('costs-list');
 const receiptsListEl = document.getElementById('receipts-list');
 const repeatingCostsListEl = document.getElementById('repeating-costs-list');
-const drawdownListEls = {
-  pre: document.getElementById('drawdowns-list'),
-  one: document.getElementById('drawdowns-one-list'),
-  both: document.getElementById('drawdowns-both-list'),
-};
-const spendingListEls = {
-  pre: document.getElementById('spending-list'),
-  one: document.getElementById('spending-one-list'),
-  both: document.getElementById('spending-both-list'),
-};
 const ukMoveCostsListEl = document.getElementById('uk-move-costs-list');
 const purchaseMoveCostsListEl = document.getElementById('purchase-move-costs-list');
 const formGridEl = document.getElementById('form-grid');
+// Spending and drawdown lists inside each [data-phase] section, keyed by phase.
+const { spending: spendingListEls, drawdowns: drawdownListEls } = mountPhaseLists(formGridEl);
 
 /** The list state held outside the registered form fields. */
 const lists = () => ({

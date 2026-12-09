@@ -32,6 +32,9 @@ Client-only deterministic retirement cash-flow planner using vanilla ES modules,
 | `chart.js` | Empty/single/multi-point HiDPI chart and text summary | canvas/window |
 | `events.js` | Accessible one-off event and repeating-cost controls and list mutation | DOM |
 | `repeating.js` | Repeating-cost frequencies and expansion into dated costs | None |
+| `phasedList.js` | Shared per-pension-phase list behaviour and mounting of phase lists | DOM |
+| `spending.js` / `drawdowns.js` | UK spending and pension drawdown lines (configure `phasedList.js`) | DOM |
+| `constants.js` | Projection horizon and fixed tax settings | None |
 
 Flow: form snapshot/state → `readParams(events)` → `validateParams(params)` → `simulate(params,startFY)` → `aggregateAnnual(results)` → table/chart. Simulation params must never contain persistence metadata.
 

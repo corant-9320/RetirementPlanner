@@ -1,26 +1,19 @@
 /**
- * UK spending periods: rendering and state management.
+ * UK spending lines: defaults, rendering and loading starter rows.
  *
- * Lines are grouped into Pre-Pension, One Pension and Both Pensions. Each line
- * holds raw UI values ({period, anchor, year, quarter, amount, currency}).
+ * Lines are grouped into Pre-Pension, One Pension and Both Pensions (see
+ * phasedList.js for the shared grouping, numbering and add behaviour). Each
+ * line holds raw UI values ({period, anchor, year, quarter, amount, currency}).
  * From its start, a line's annual amount replaces the spending figure until
  * the next line starts. Before the first line the NL spending figure applies.
- *
- * Every row ends with a "+" that adds another row to the same group, directly
- * below it. A group with no rows shows a single add button instead.
  */
-
-import { buildLineStart, buildMoney, buildAdd, buildEmptyAdd, buildDelete } from './listControls.js';
+import { buildMoney } from './listControls.js';
 import { formatMoney } from './utils.js';
 import { resolveLineStart, SPENDING_PERIODS } from './plan.js';
+import { PHASE_LABELS, phaseOf, hasStartAt, addPhasedLine, renderPhasedLines } from './phasedList.js';
 
 export { SPENDING_PERIODS };
-
-export const SPENDING_PERIOD_LABELS = Object.freeze({
-  pre: 'Pre-Pension',
-  one: 'One Pension',
-  both: 'Both Pensions',
-});
+export const SPENDING_PERIOD_LABELS = PHASE_LABELS;
 
 /** Anchors offered in each group; an existing line's anchor is always kept. */
 export const SPENDING_PERIOD_ANCHORS = Object.freeze({
@@ -52,84 +45,25 @@ export function spendingControlId(index, part) {
  *   onAdd(period, index) adds a row after the line at index (-1 for an empty group)
  */
 export function renderSpending(listEl, lines, { period, onChanged, onAdd, getDates }) {
-  listEl.replaceChildren();
-  const label = SPENDING_PERIOD_LABELS[period] || 'UK spending';
-  let n = 0;
-  lines.forEach((line, i) => {
-    if ((line.period || 'pre') !== period) return;
-    n += 1;
-    const row = document.createElement('div');
-    row.className = 'spending-row';
-    const offered = SPENDING_PERIOD_ANCHORS[period] || ['custom'];
-    const anchors = offered.includes(line.anchor) ? offered : [line.anchor, ...offered];
-    const start = buildLineStart(line, {
-      ids: {
-        anchor: spendingControlId(i, 'anchor'),
-        year: spendingControlId(i, 'year'),
-        quarter: spendingControlId(i, 'quarter'),
-      },
-      label: `${label} expense period ${n}`,
-      anchors,
-      getDates,
-    });
-    const amount = buildMoney({
+  renderPhasedLines(listEl, lines, {
+    period,
+    noun: 'expense period',
+    rowClass: 'spending-row',
+    anchors: SPENDING_PERIOD_ANCHORS,
+    idFor: spendingControlId,
+    getDates,
+    onChanged,
+    onAdd,
+    buildValue: (line, i, name) => buildMoney({
       id: spendingControlId(i, 'amount'),
-      label: `${label} expense period ${n} amount per year`,
+      label: `${name} amount per year`,
       value: String(line.amount).replace(/,/g, ''),
       currency: line.currency,
       nonNegative: true,
       onAmount: value => { line.amount = Number.isFinite(value) ? formatMoney(value) : ''; },
       onCurrency: cur => { line.currency = cur; },
-    });
-    const del = buildDelete(`Delete ${label} expense period ${n}`, () => {
-      lines.splice(i, 1);
-      onChanged();
-    });
-    const add = buildAdd(`Add an expense period after ${label} expense period ${n}`, () => onAdd(period, i));
-    row.append(start, amount, del, add);
-    listEl.appendChild(row);
+    }),
   });
-
-  if (n === 0) {
-    listEl.appendChild(buildEmptyAdd({
-      text: 'Add expense period',
-      label: `Add ${label} expense period`,
-      onClick: () => onAdd(period, -1),
-    }));
-  }
-}
-
-/** Start of the group after this one, or Infinity for the last group. */
-export function phaseEnd(period, dates) {
-  const end = period === 'pre' ? dates?.onePension : period === 'one' ? dates?.bothPensions : NaN;
-  return Number.isFinite(end) ? end : Infinity;
-}
-
-function hasStartAt(lines, dates, fy) {
-  const key = Math.round(fy * 4);
-  return lines.some(line => {
-    const start = resolveLineStart(line, dates);
-    return Number.isFinite(start) && Math.round(start * 4) === key;
-  });
-}
-
-/** First quarter at or after `from` that no line starts in, stopping at `limit`. */
-export function freeStart(lines, dates, from, limit) {
-  let candidate = from;
-  while (candidate < limit - 1e-9 && hasStartAt(lines, dates, candidate)) candidate += 0.25;
-  return candidate;
-}
-
-function datedLine(period, fy, template) {
-  const year = Math.floor(fy);
-  return {
-    period,
-    anchor: 'custom',
-    year: String(year),
-    quarter: String(Math.round((fy - year) * 4) / 4),
-    amount: template.amount,
-    currency: template.currency,
-  };
 }
 
 /**
@@ -147,11 +81,10 @@ export function ensureSpendingStages(lines, dates, nl) {
   const starts = { pre: dates?.ukMove, one: dates?.onePension, both: dates?.bothPensions };
   let added = 0;
   for (const period of SPENDING_PERIODS) {
-    if (lines.some(line => (line.period || 'pre') === period)) continue;
+    if (lines.some(line => phaseOf(line) === period)) continue;
     const start = starts[period];
     if (!Number.isFinite(start) || !Number.isFinite(moveFY) || start < moveFY - 1e-9) continue;
     if (hasStartAt(lines, dates, start)) continue;
-
     let source = null;
     let best = -Infinity;
     for (const line of lines) {
@@ -160,7 +93,6 @@ export function ensureSpendingStages(lines, dates, nl) {
     }
     const inForce = source || nl;
     if (!inForce || String(inForce.amount ?? '').trim() === '') continue;
-
     lines.push({
       period,
       anchor: SPENDING_PERIOD_ANCHORS[period][0],
@@ -175,57 +107,17 @@ export function ensureSpendingStages(lines, dates, nl) {
 }
 
 /**
- * Add a line to one group. After a given row it starts a year after that row
- * (or the next free quarter when a year would leave the group), copying its
- * amount, and is inserted directly below it. With no row to follow, it copies
- * the group's latest line, or starts at the group's own start when empty.
+ * Add a line to one group (see addPhasedLine), copying the amount and
+ * currency of the row it follows.
  * @param {number} [afterIndex] - Index in `lines` of the row whose "+" was used
  */
 export function addSpending(lines, onChanged, dates, period = 'pre', afterIndex = -1) {
-  const limit = phaseEnd(period, dates);
-  const follows = afterIndex >= 0 && lines[afterIndex] && (lines[afterIndex].period || 'pre') === period;
-
-  let template = null;
-  let base = NaN;
-  let insertAt = lines.length;
-  if (follows) {
-    template = lines[afterIndex];
-    base = resolveLineStart(template, dates);
-    insertAt = afterIndex + 1;
-  } else {
-    const dated = lines
-      .filter(line => (line.period || 'pre') === period)
-      .map(line => ({ line, fy: resolveLineStart(line, dates) }))
-      .filter(entry => Number.isFinite(entry.fy));
-    if (dated.length > 0) {
-      const latest = dated.reduce((a, b) => (b.fy > a.fy ? b : a));
-      template = latest.line;
-      base = latest.fy;
-    }
-  }
-
-  let line;
-  if (template && Number.isFinite(base)) {
-    const next = base + 1 >= limit - 1e-9 ? base + 0.25 : base + 1;
-    line = datedLine(period, freeStart(lines, dates, next, limit), template);
-  } else {
-    // Nothing to follow: start where the group starts, and copy the amount of
-    // the row it follows (or the last row) so the plan's spending is unchanged.
-    const source = template || lines[lines.length - 1];
-    line = {
-      period,
-      anchor: SPENDING_PERIOD_ANCHORS[period]?.[0] || 'custom',
-      year: '',
-      quarter: '0',
-      amount: source?.amount ?? '40,000',
-      currency: source?.currency ?? 'GBP',
-    };
-    const start = resolveLineStart(line, dates);
-    if (Number.isFinite(start)) {
-      const free = freeStart(lines, dates, start, limit);
-      if (Math.abs(free - start) > 1e-9) line = datedLine(period, free, line);
-    }
-  }
-  lines.splice(insertAt, 0, line);
+  addPhasedLine(lines, {
+    period,
+    afterIndex,
+    dates,
+    anchors: SPENDING_PERIOD_ANCHORS,
+    copyValues: source => ({ amount: source?.amount ?? '40,000', currency: source?.currency ?? 'GBP' }),
+  });
   onChanged();
 }

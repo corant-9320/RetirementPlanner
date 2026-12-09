@@ -1,6 +1,6 @@
 # Retirement Planner
 
-A client-side deterministic retirement cash-flow planner. It models quarterly GBP cash flows, pensions, savings/borrowing, property transitions and configurable UK income-tax assumptions, then presents annual and quarterly results.
+A client-side deterministic retirement cash-flow planner. It models quarterly GBP cash flows, pensions, savings/borrowing, property transitions and fixed UK income-tax assumptions (`src/constants.js`), then presents annual and quarterly results.
 
 ## Development
 

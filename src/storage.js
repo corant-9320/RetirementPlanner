@@ -10,7 +10,24 @@ import {
 import { REPEAT_FREQUENCY_KEYS } from './repeating.js';
 
 export const STORAGE_KEY = 'retirementPlanner_saves';
-export const STORAGE_SCHEMA_VERSION = 7;
+/**
+ * Schema upgrade steps, oldest first. To add schema version N+1:
+ * 1. write `validateFormSnapshotVN` for the old shape (rename the current
+ *    validator's body) and update validateFormSnapshot/cloneFormSnapshot;
+ * 2. write a pure `migrateSnapshotVN` (validate old shape, return new shape);
+ * 3. append `{ from: N, to: N + 1, migrate: migrateSnapshotVN }` here.
+ * STORAGE_SCHEMA_VERSION follows from the last step.
+ * (migrateSnapshotV1 also applies the v2 step, so it goes straight to v3.)
+ */
+const UPGRADES = Object.freeze([
+  { from: 1, to: 3, migrate: migrateSnapshotV1 },
+  { from: 2, to: 3, migrate: migrateSnapshotV2 },
+  { from: 3, to: 4, migrate: migrateSnapshotV3 },
+  { from: 4, to: 5, migrate: migrateSnapshotV4 },
+  { from: 5, to: 6, migrate: migrateSnapshotV5 },
+  { from: 6, to: 7, migrate: migrateSnapshotV6 },
+]);
+export const STORAGE_SCHEMA_VERSION = UPGRADES[UPGRADES.length - 1].to;
 
 /**
  * Values shown by the original single drawdown fields in index.html. Used when
@@ -417,17 +434,24 @@ export function migrateSnapshotV6(value) {
   return migrated;
 }
 
+/**
+ * Upgrade a snapshot stored under `version` to the current schema by running
+ * every UPGRADES step from that version on. Null when any step rejects it.
+ */
+export function upgradeSnapshot(value, version) {
+  let current = value;
+  let at = version;
+  while (current && at < STORAGE_SCHEMA_VERSION) {
+    const step = UPGRADES.find(entry => entry.from === at);
+    if (!step) return null;
+    current = step.migrate(current);
+    at = step.to;
+  }
+  return current || null;
+}
+
 function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
-  let current;
-  const v5 = snap => migrateSnapshotV6(migrateSnapshotV5(snap));
-  const v4 = snap => v5(migrateSnapshotV4(snap));
-  if (sourceVersion === STORAGE_SCHEMA_VERSION) current = value;
-  else if (sourceVersion === 6) current = migrateSnapshotV6(value);
-  else if (sourceVersion === 5) current = v5(value);
-  else if (sourceVersion === 4) current = v4(value);
-  else if (sourceVersion === 3) current = v4(migrateSnapshotV3(value));
-  else if (sourceVersion === 2) current = v4(migrateSnapshotV3(migrateSnapshotV2(value)));
-  else current = v4(migrateSnapshotV3(migrateSnapshotV2(migrateSnapshotV1(value))));
+  const current = upgradeSnapshot(value, sourceVersion);
   if (!current) return null;
   const snapshot = cloneFormSnapshot(current);
   if (!snapshot) return null;
@@ -439,9 +463,9 @@ function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
 }
 
 /**
- * Convert the legacy root scenario map (unversioned v1 snapshot shape), a v1,
- * v2, v3, v4, v5 or v6 document to the current schema. This helper is pure and returns
- * null rather than throwing for malformed data.
+ * Convert the legacy root scenario map (unversioned v1 snapshot shape) or any
+ * versioned document from v1 to the current schema. This helper is pure and
+ * returns null rather than throwing for malformed data.
  */
 export function migrateStorage(value) {
   try {
@@ -451,7 +475,7 @@ export function migrateStorage(value) {
     if (!Object.hasOwn(value, 'version')) {
       source = value;
       sourceVersion = 1;
-    } else if ([1, 2, 3, 4, 5, 6, STORAGE_SCHEMA_VERSION].includes(value.version)) {
+    } else if (Number.isInteger(value.version) && value.version >= 1 && value.version <= STORAGE_SCHEMA_VERSION) {
       source = value.scenarios;
       sourceVersion = value.version;
     }
