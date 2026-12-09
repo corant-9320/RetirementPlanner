@@ -39,7 +39,7 @@ import {
 const state = {
   events: [],
   drawdowns: defaultDrawdownLines(),
-  ukSpending: defaultSpendingLines(readPlanDates()),
+  ukSpending: defaultSpendingLines(),
   ukMoveCosts: [],
   purchaseMoveCosts: [],
   expandedYears: new Set(),
@@ -188,12 +188,6 @@ function setText(id, text) {
 }
 
 const fmtDate = fy => (Number.isFinite(fy) ? fmtYQ(fy) : '?');
-const fmtPhaseStart = (label, fy) => {
-  if (!Number.isFinite(fy)) return label;
-  const year = Math.floor(fy);
-  const quarter = Math.round((fy - year) * 4) + 1;
-  return `${label} (starts Q${quarter} ${year})`;
-};
 
 /** Refresh every value derived from the plan inputs (dates, totals). */
 function refreshDerived() {
@@ -201,8 +195,6 @@ function refreshDerived() {
   refreshAnchoredDates(formGridEl, dates);
 
   setText('derived-purchase-date', fmtDate(dates.ukPurchase));
-  setText('derived-one-pension-start', fmtPhaseStart('One Pension', dates.onePension));
-  setText('derived-both-pensions-start', fmtPhaseStart('Both Pensions', dates.bothPensions));
 
   const eurGbp = readEurGbp();
   const total = (costs, label) => (costs.length
@@ -233,6 +225,7 @@ function renderLists() {
     renderSpending(spendingListEls[period], state.ukSpending, {
       period,
       onChanged: onListMutated,
+      onAdd: (group, index) => addSpending(state.ukSpending, onListMutated, readPlanDates(), group, index),
       getDates: readPlanDates,
     });
   });
@@ -328,15 +321,6 @@ document.getElementById('btn-add-receipt').addEventListener('click', () => {
   addEvent(state.events, 'receipt', onListMutated);
 });
 
-document.getElementById('btn-add-spending').addEventListener('click', () => {
-  addSpending(state.ukSpending, onListMutated, readPlanDates(), 'pre');
-});
-document.getElementById('btn-add-spending-one').addEventListener('click', () => {
-  addSpending(state.ukSpending, onListMutated, readPlanDates(), 'one');
-});
-document.getElementById('btn-add-spending-both').addEventListener('click', () => {
-  addSpending(state.ukSpending, onListMutated, readPlanDates(), 'both');
-});
 document.getElementById('btn-add-uk-move-cost').addEventListener('click', () => {
   addMoveCost(state.ukMoveCosts, onListMutated);
 });

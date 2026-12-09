@@ -196,6 +196,18 @@ export function buildMoney({ id, label, value, currency, nonNegative = false, on
   return wrap;
 }
 
+/** Compact "+" button that adds a row after the one it sits on. */
+export function buildAdd(label, onClick) {
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'btn-sm btn-add';
+  add.textContent = '+';
+  add.title = label;
+  add.setAttribute('aria-label', label);
+  add.addEventListener('click', onClick);
+  return add;
+}
+
 export function buildDelete(label, onClick) {
   const del = document.createElement('button');
   del.type = 'button';

@@ -144,23 +144,59 @@
 
         <div class="spending-period">
           <div class="list-head">Pre-Pension</div>
-          <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
+          <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
           <div id="spending-list"></div>
-          <button class="btn-sm" id="btn-add-spending" type="button">＋ Add expense period</button>
         </div>
 
         <div class="spending-period">
-          <div class="list-head" id="derived-one-pension-start">One Pension (starts Q3 2033)</div>
-          <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
+          <div class="list-head">One Pension</div>
+          <div class="sp-head" id="sp-head-one" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
+          <div id="state-pension-one-list">
+            <div class="sp-row" id="sp-row-user">
+              <span class="sp-name">You (1)</span>
+              <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
+                <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><div class="cur-toggle" data-id="spUser"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+              </div>
+              <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
+                <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+              </div>
+            </div>
+            <div class="sp-row" id="sp-row-user2">
+              <span class="sp-name">You (2)</span>
+              <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
+                <div class="money-wrap"><input type="text" id="spUser2" value="0" /><div class="cur-toggle" data-id="spUser2"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+              </div>
+              <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
+                <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+              </div>
+            </div>
+          </div>
+          <div class="row sp-increase-row">
+            <div class="field"><label>Annual increase % (real)</label>
+              <input class="plain" type="number" id="spIncrease" step="0.1" value="2.0" />
+            </div>
+            <div class="field"></div>
+          </div>
+          <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
           <div id="spending-one-list"></div>
-          <button class="btn-sm" id="btn-add-spending-one" type="button">＋ Add expense period</button>
         </div>
 
         <div class="spending-period">
-          <div class="list-head" id="derived-both-pensions-start">Both Pensions (starts Q3 2039)</div>
-          <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span></div>
+          <div class="list-head">Both Pensions</div>
+          <div class="sp-head" id="sp-head-both" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
+          <div id="state-pension-both-list">
+            <div class="sp-row" id="sp-row-spouse">
+              <span class="sp-name">Spouse</span>
+              <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
+                <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><div class="cur-toggle" data-id="spSpouse"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+              </div>
+              <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
+                <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+              </div>
+            </div>
+          </div>
+          <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
           <div id="spending-both-list"></div>
-          <button class="btn-sm" id="btn-add-spending-both" type="button">＋ Add expense period</button>
         </div>
 
         <p class="drawdown-note">NL spending applies until the first period starts. Each period applies until the next one starts.</p>
@@ -206,45 +242,7 @@
         <button class="btn-sm" id="btn-add-drawdown" type="button">＋ Add drawdown line</button>
       </div>
 
-      <!-- State pensions: one row per stream -->
-      <div class="section">
-        <div class="section-title"><span class="stage">7</span> State pensions</div>
-        <div class="sp-head" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
-        <div class="sp-row">
-          <span class="sp-name">You (1)</span>
-          <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
-            <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><div class="cur-toggle" data-id="spUser"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-          <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-          </div>
-        </div>
-        <div class="sp-row">
-          <span class="sp-name">You (2)</span>
-          <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
-            <div class="money-wrap"><input type="text" id="spUser2" value="0" /><div class="cur-toggle" data-id="spUser2"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-          <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-          </div>
-        </div>
-        <div class="sp-row">
-          <span class="sp-name">Spouse</span>
-          <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
-            <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><div class="cur-toggle" data-id="spSpouse"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-          </div>
-          <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
-            <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="field"><label>Annual increase % (real)</label>
-            <input class="plain" type="number" id="spIncrease" step="0.1" value="2.0" />
-          </div>
-          <div class="field"></div>
-        </div>
-      </div>
-
+      <!-- State pension rows now sit in the spending phase where they start. -->
 
       <!-- Tax -->
       <div class="section">

@@ -20,11 +20,10 @@ test('application shell contains required accessible output and workflow targets
     'costs-list', 'btn-add-cost', 'receipts-list', 'btn-add-receipt', 'form-errors', 'warnings', 'nw-chart', 'chart-summary',
     'results', 'save-status', 'save-select', 'btn-run', 'btn-save', 'btn-delete',
     'btn-undo', 'btn-redo',
-    'spending-list', 'btn-add-spending', 'uk-move-costs-list', 'btn-add-uk-move-cost',
+    'spending-list', 'spending-one-list', 'spending-both-list',
+    'uk-move-costs-list', 'btn-add-uk-move-cost',
     'purchase-move-costs-list', 'btn-add-purchase-move-cost', 'drawdowns-list', 'btn-add-drawdown',
     'derived-purchase-date',
-    'spending-one-list', 'btn-add-spending-one', 'spending-both-list', 'btn-add-spending-both',
-    'derived-one-pension-start', 'derived-both-pensions-start',
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
@@ -38,9 +37,11 @@ test('application shell contains required accessible output and workflow targets
   assert.match(html, /Auto-refresh/);
 });
 
-test('the panel follows the life plan: NL, move, renting, purchase, spending, ad hoc costs and receipts, pensions, tax', () => {
+test('the panel follows the life plan: NL, move, renting, purchase, spending phases with their state pensions, ad hoc costs and receipts, drawdown, tax', () => {
   const order = ['id="salary"', 'id="houseSaleYear"', 'id="rentMonths"', 'id="housePurchasePrice"',
-    'id="spending-list"', 'id="costs-list"', 'id="receipts-list"', 'id="drawdowns-list"', 'id="spUser"', 'id="taxPayers"'];
+    'id="spending-list"', 'id="spUser"', 'id="spUser2"', 'id="spending-one-list"',
+    'id="spSpouse"', 'id="spending-both-list"',
+    'id="costs-list"', 'id="receipts-list"', 'id="drawdowns-list"', 'id="taxPayers"'];
   const positions = order.map(marker => html.indexOf(marker));
   positions.forEach((position, i) => assert.ok(position > 0, order[i]));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);
@@ -54,4 +55,21 @@ test('the panel follows the life plan: NL, move, renting, purchase, spending, ad
   assert.match(html, /Pre-Pension/);
   assert.match(html, /One Pension/);
   assert.match(html, /Both Pensions/);
+  // Group titles carry no dates, there is no separate State pensions section,
+  // and rows are added with a "+" on each row, not a button under each group.
+  assert.doesNotMatch(html, /\(starts Q/);
+  assert.doesNotMatch(html, />\s*State pensions\s*</);
+  assert.doesNotMatch(html, /btn-add-spending/);
+});
+
+test('each state pension sits in the spending group it starts', () => {
+  const group = id => {
+    const at = html.indexOf(`id="${id}"`);
+    const starts = ['Pre-Pension', 'One Pension', 'Both Pensions'].map(title => html.indexOf(`>${title}<`));
+    return starts.filter(start => start >= 0 && start < at).length - 1;
+  };
+  assert.equal(group('spUser'), 1);
+  assert.equal(group('spUser2'), 1);
+  assert.equal(group('spIncrease'), 1);
+  assert.equal(group('spSpouse'), 2);
 });

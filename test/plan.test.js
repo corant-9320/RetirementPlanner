@@ -109,29 +109,67 @@ test('ad hoc entries take their sign from their kind, never from the typed amoun
   ]).map(event => event.amount), [-5000, 2000, 100, -100]);
 });
 
-test('adding to an empty spending period avoids a quarter already in use', () => {
-  const dates = { ukMove: 2040, ukPurchase: 2041, onePension: 2041, bothPensions: 2043 };
+const spendDates = { ukMove: 2040, ukPurchase: 2041, onePension: 2043, bothPensions: 2046 };
+const spendLine = (period, anchor, extra = {}) => ({
+  period, anchor, year: '', quarter: '0', amount: '40,000', currency: 'GBP', ...extra,
+});
+
+test('a new form has one spending row per pension phase, starting when the phase starts', () => {
   const lines = defaultSpendingLines();
+  assert.deepEqual(lines.map(line => [line.period, line.anchor]), [
+    ['pre', 'ukMove'], ['one', 'onePension'], ['both', 'bothPensions'],
+  ]);
+  assert.deepEqual(
+    spendingParams(lines, planDates({
+      houseSaleFY: 2040, rentMonths: 12, spUserFY: 2043, spUser2FY: 2043, spSpouseFY: 2046,
+    }), 1).map(line => line.startFY),
+    [2040, 2043, 2046],
+  );
+});
+
+test('a row\'s + adds a row below it, a year later, with the same amount', () => {
+  const lines = [
+    spendLine('both', 'bothPensions', { amount: '30,000', currency: 'EUR' }),
+    spendLine('both', 'custom', { year: '2060', amount: '20,000' }),
+  ];
   let changes = 0;
-  addSpending(lines, () => { changes += 1; }, dates, 'one');
+  addSpending(lines, () => { changes += 1; }, spendDates, 'both', 0);
   assert.equal(changes, 1);
-  const added = lines[lines.length - 1];
-  assert.equal(added.period, 'one');
-  assert.equal(added.anchor, 'custom');
-  assert.equal(added.year, '2041');
-  assert.equal(added.quarter, '0.25');
+  assert.equal(lines.length, 3);
+  assert.deepEqual(lines[1], {
+    period: 'both', anchor: 'custom', year: '2047', quarter: '0', amount: '30,000', currency: 'EUR',
+  });
+  assert.equal(lines[2].year, '2060');
+});
+
+test('a row\'s + stays inside its phase and avoids quarters already in use', () => {
+  // The pre-pension phase ends at 2043, so a year after 2042.5 would leave it.
+  const lines = [spendLine('pre', 'custom', { year: '2042', quarter: '0.5' })];
+  addSpending(lines, () => {}, spendDates, 'pre', 0);
+  assert.equal(lines[1].year, '2042');
+  assert.equal(lines[1].quarter, '0.75');
+
+  // A year later is taken, so the next free quarter is used.
+  const taken = [spendLine('both', 'bothPensions'), spendLine('both', 'custom', { year: '2047' })];
+  addSpending(taken, () => {}, spendDates, 'both', 0);
+  assert.deepEqual([taken[1].year, taken[1].quarter], ['2047', '0.25']);
+});
+
+test('adding to an empty phase starts where the phase starts', () => {
+  const lines = [spendLine('pre', 'ukMove', { amount: '35,000', currency: 'EUR' })];
+  addSpending(lines, () => {}, spendDates, 'one', -1);
+  assert.deepEqual(lines[1], {
+    period: 'one', anchor: 'onePension', year: '', quarter: '0', amount: '35,000', currency: 'EUR',
+  });
+
+  // That quarter is already used by another row: take the next free one.
+  const used = [spendLine('pre', 'custom', { year: '2043' })];
+  addSpending(used, () => {}, spendDates, 'one', -1);
+  assert.deepEqual([used[1].anchor, used[1].year, used[1].quarter], ['custom', '2043', '0.25']);
 
   const empty = [];
-  addSpending(empty, () => {}, dates, 'one');
-  assert.deepEqual(empty, [
-    { period: 'one', anchor: 'onePension', year: '', quarter: '0', amount: '40,000', currency: 'GBP' },
-  ]);
-
-  assert.deepEqual(
-    defaultSpendingLines({ ukMove: 2040, ukPurchase: 2041, onePension: 2041, bothPensions: 2043 })
-      .map(line => line.period),
-    ['pre', 'one'],
-  );
+  addSpending(empty, () => {}, spendDates, 'both', -1);
+  assert.deepEqual(empty, [spendLine('both', 'bothPensions')]);
 });
 
 test('list snapshots are detached and complete', () => {

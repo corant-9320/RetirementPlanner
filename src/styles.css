@@ -36,6 +36,7 @@ label { font-size: 9px; color: #666; line-height: 1.2; }
 /* ── State pensions: one compact row per stream ── */
 .sp-head, .sp-row { display: grid; grid-template-columns: 52px 1fr 1fr; gap: 6px; align-items: center; margin-bottom: 3px; }
 .sp-head { font-size: 9px; color: #666; margin-bottom: 1px; }
+.sp-head[hidden] { display: none; }
 .sp-name { font-size: 10px; font-weight: 600; color: #444; }
 .sp-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -95,6 +96,7 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .event-row { display: grid; grid-template-columns: 112px 1fr 112px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 /* ── Drawdown lines ── */
 .drawdown-row, .spending-row, .line-head { display: grid; grid-template-columns: 1.3fr 1fr 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.spending-row, .spending-line-head { grid-template-columns: 1.3fr 1fr 24px 24px; }
 .line-head { font-size: 10px; color: #666; margin-top: 4px; }
 .line-start { display: flex; gap: 4px; min-width: 0; }
 .line-start .anchor-select { padding: 3px 4px; border: 1px solid #ccc; border-radius: 3px; font-size: 10px; background: #fafafa; color: #444; min-width: 0; }
@@ -119,6 +121,9 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .input-action .btn-sm { flex-shrink: 0; white-space: nowrap; }
 .btn-del { color: #b00; border-color: #f5c6c6; padding: 3px 5px; }
 .btn-del:hover { background: #fff0f0; }
+.btn-add { color: #1a6eb5; border-color: #b9d3ea; padding: 3px 5px; font-weight: 700; }
+.btn-add:hover { background: #eef6fc; }
+.sp-increase-row { margin-top: 4px; }
 
 #btn-run { width: 100%; padding: 8px; background: #1a6eb5; color: #fff; border: none; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
 #btn-run:hover { background: #155d9a; }
@@ -190,8 +195,10 @@ th.year-heading { text-align: left; }
   .event-row .yq-wrap, .event-row > input, .event-row .money-wrap { grid-column: 1; }
   .event-row .btn-del { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
   .drawdown-row, .spending-row { grid-template-columns: 1fr 28px; }
-  .drawdown-row > :not(.btn-del), .spending-row > :not(.btn-del) { grid-column: 1; }
-  .drawdown-row .btn-del, .spending-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+  .drawdown-row > :not(.btn-del), .spending-row > :not(.btn-del):not(.btn-add) { grid-column: 1; }
+  .drawdown-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+  .spending-row .btn-del { grid-column: 2; grid-row: 1; align-self: stretch; }
+  .spending-row .btn-add { grid-column: 2; grid-row: 2; align-self: stretch; }
   .line-head { display: none; }
   #nw-chart { height: 220px; }
   td, th { padding: 6px 6px; }
