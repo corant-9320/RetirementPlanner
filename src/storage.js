@@ -10,7 +10,7 @@ import {
 import { REPEAT_FREQUENCY_KEYS } from './repeating.js';
 
 export const STORAGE_KEY = 'retirementPlanner_saves';
-export const STORAGE_SCHEMA_VERSION = 6;
+export const STORAGE_SCHEMA_VERSION = 7;
 
 /**
  * Values shown by the original single drawdown fields in index.html. Used when
@@ -90,7 +90,8 @@ function validateFormSnapshotV3(value) {
 
 const isCurrency = value => value === 'GBP' || value === 'EUR';
 const isAnchor = (value, allowed) => typeof value === 'string' && allowed.includes(value);
-const DRAWDOWN_ANCHORS = ['custom', 'ukMove', 'statePension'];
+const DRAWDOWN_ANCHORS_V6 = ['custom', 'ukMove', 'statePension'];
+const DRAWDOWN_ANCHORS = ['custom', 'ukMove', 'ukPurchase', 'statePension', 'onePension', 'bothPensions'];
 const SPENDING_ANCHORS_V4 = ['custom', 'ukMove', 'ukPurchase'];
 const SPENDING_ANCHORS = ['custom', 'ukMove', 'ukPurchase', 'onePension', 'bothPensions'];
 const SPENDING_PERIODS = ['pre', 'one', 'both'];
@@ -113,6 +114,16 @@ function isSpendingLine(value) {
     isAnchor(value.period, SPENDING_PERIODS);
 }
 
+/** Drawdown lines before schema v7: no pension phase. */
+function isDrawdownLineV6(line) {
+  return isAnchor(line.anchor, DRAWDOWN_ANCHORS_V6);
+}
+
+/** Schema-v7 drawdown line: grouped into a pension phase. */
+function isPhasedDrawdownLine(line) {
+  return isAnchor(line.anchor, DRAWDOWN_ANCHORS) && isAnchor(line.period, SPENDING_PERIODS);
+}
+
 function isMoveCost(value) {
   return isRecord(value) &&
     typeof value.description === 'string' &&
@@ -120,10 +131,10 @@ function isMoveCost(value) {
     isCurrency(value.currency);
 }
 
-function validateLifePlanShape(value, spendingLineValid) {
+function validateLifePlanShape(value, spendingLineValid, drawdownLineValid = isDrawdownLineV6) {
   return validateFormSnapshotV3(value) &&
     value.events.every(event => event.kind === 'cost' || event.kind === 'receipt') &&
-    value.drawdowns.every(line => isAnchor(line.anchor, DRAWDOWN_ANCHORS)) &&
+    value.drawdowns.every(drawdownLineValid) &&
     Array.isArray(value.ukSpending) && value.ukSpending.every(spendingLineValid) &&
     Array.isArray(value.ukMoveCosts) && value.ukMoveCosts.every(isMoveCost) &&
     Array.isArray(value.purchaseMoveCosts) && value.purchaseMoveCosts.every(isMoveCost);
@@ -157,10 +168,20 @@ function isRepeatingCost(value) {
     isCurrency(value.currency);
 }
 
-/** Validate the serialisable shape returned by the current snapshot (schema v6). */
-export function validateFormSnapshot(value) {
+/** Schema-v6 snapshot: repeating costs, before drawdown lines gained a phase. */
+function validateFormSnapshotV6(value) {
   try {
     return validateFormSnapshotV5(value) &&
+      Array.isArray(value.repeatingCosts) && value.repeatingCosts.every(isRepeatingCost);
+  } catch {
+    return false;
+  }
+}
+
+/** Validate the serialisable shape returned by the current snapshot (schema v7). */
+export function validateFormSnapshot(value) {
+  try {
+    return validateLifePlanShape(value, isSpendingLine, isPhasedDrawdownLine) &&
       Array.isArray(value.repeatingCosts) && value.repeatingCosts.every(isRepeatingCost);
   } catch {
     return false;
@@ -187,7 +208,7 @@ export function cloneFormSnapshot(value) {
       currency: cost.currency,
     })),
     drawdowns: value.drawdowns.map(line => ({
-      anchor: line.anchor, year: line.year, quarter: line.quarter, rate: line.rate,
+      period: line.period, anchor: line.anchor, year: line.year, quarter: line.quarter, rate: line.rate,
     })),
     ukSpending: value.ukSpending.map(line => ({
       period: line.period,
@@ -360,17 +381,49 @@ export function migrateSnapshotV4(value) {
  */
 export function migrateSnapshotV5(value) {
   if (!validateFormSnapshotV5(value)) return null;
+  return {
+    fieldCurrency: { ...value.fieldCurrency },
+    rawValues: { ...value.rawValues },
+    plainValues: { ...value.plainValues },
+    selectValues: { ...value.selectValues },
+    events: value.events.map(event => ({ ...event })),
+    repeatingCosts: [],
+    drawdowns: value.drawdowns.map(line => ({ ...line })),
+    ukSpending: value.ukSpending.map(line => ({ ...line })),
+    ukMoveCosts: value.ukMoveCosts.map(cost => ({ ...cost })),
+    purchaseMoveCosts: value.purchaseMoveCosts.map(cost => ({ ...cost })),
+    ...(Object.hasOwn(value, 'savedAt') ? { savedAt: value.savedAt } : {}),
+  };
+}
+
+/**
+ * Convert a schema-v6 snapshot to schema v7. Each drawdown line gains the
+ * pension phase its start falls in (the rule used for spending lines in v5);
+ * dates and rates are untouched, so the plan simulates as before. Pure; null
+ * for invalid input.
+ */
+export function migrateSnapshotV6(value) {
+  if (!validateFormSnapshotV6(value)) return null;
+  const dates = snapshotPlanDates(value);
   const { savedAt, ...rest } = value;
-  const migrated = cloneFormSnapshot({ ...rest, repeatingCosts: [] });
+  const migrated = cloneFormSnapshot({
+    ...rest,
+    drawdowns: value.drawdowns.map(line => ({
+      ...line,
+      period: spendingPeriodForStart(resolveLineStart(line, dates), dates),
+    })),
+  });
   if (migrated && Object.hasOwn(value, 'savedAt')) migrated.savedAt = savedAt;
   return migrated;
 }
 
 function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
   let current;
-  const v4 = snap => migrateSnapshotV5(migrateSnapshotV4(snap));
+  const v5 = snap => migrateSnapshotV6(migrateSnapshotV5(snap));
+  const v4 = snap => v5(migrateSnapshotV4(snap));
   if (sourceVersion === STORAGE_SCHEMA_VERSION) current = value;
-  else if (sourceVersion === 5) current = migrateSnapshotV5(value);
+  else if (sourceVersion === 6) current = migrateSnapshotV6(value);
+  else if (sourceVersion === 5) current = v5(value);
   else if (sourceVersion === 4) current = v4(value);
   else if (sourceVersion === 3) current = v4(migrateSnapshotV3(value));
   else if (sourceVersion === 2) current = v4(migrateSnapshotV3(migrateSnapshotV2(value)));
@@ -387,7 +440,7 @@ function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
 
 /**
  * Convert the legacy root scenario map (unversioned v1 snapshot shape), a v1,
- * v2, v3, v4 or v5 document to the current schema. This helper is pure and returns
+ * v2, v3, v4, v5 or v6 document to the current schema. This helper is pure and returns
  * null rather than throwing for malformed data.
  */
 export function migrateStorage(value) {
@@ -398,7 +451,7 @@ export function migrateStorage(value) {
     if (!Object.hasOwn(value, 'version')) {
       source = value;
       sourceVersion = 1;
-    } else if ([1, 2, 3, 4, 5, STORAGE_SCHEMA_VERSION].includes(value.version)) {
+    } else if ([1, 2, 3, 4, 5, 6, STORAGE_SCHEMA_VERSION].includes(value.version)) {
       source = value.scenarios;
       sourceVersion = value.version;
     }

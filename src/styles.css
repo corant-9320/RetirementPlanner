@@ -65,16 +65,6 @@ input.plain { padding: 3px 6px; border: 1px solid #ccc; border-radius: 3px; font
 input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-shadow: 0 0 0 2px rgba(26,110,181,.12); }
 
 /* ── Tax details (collapsible) ── */
-.tax-details { margin-top: 4px; border: 1px solid #eee; border-radius: 4px; background: #fafbfc; }
-.tax-details summary { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #1a6eb5; cursor: pointer; padding: 5px 8px; user-select: none; list-style: none; }
-.tax-details summary::-webkit-details-marker { display: none; }
-.tax-details summary::before { content: '\25B6'; font-size: 8px; margin-right: 5px; display: inline-block; }
-.tax-details[open] summary::before { content: '\25BC'; }
-.tax-details[open] summary { border-bottom: 1px solid #eee; }
-.tax-help { padding: 8px; }
-.tax-help .row { margin-bottom: 5px; }
-.tax-note { font-size: 10px; color: #666; line-height: 1.45; margin-bottom: 6px; }
-.tax-note strong { color: #444; }
 
 /* ── Pension accounts ── */
 .currency-static { display: flex; align-items: center; padding: 0 8px; border: 1px solid #ccc; border-left: 0; border-radius: 0 3px 3px 0; background: #f0f0f0; color: #555; font-size: 11px; }
@@ -114,12 +104,10 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .stage { display: inline-block; min-width: 14px; padding: 0 3px; margin-right: 3px; border-radius: 7px; background: #1a6eb5; color: #fff; text-align: center; letter-spacing: 0; }
 .label-note { font-weight: 400; font-size: 9px; color: #888; }
 .list-head { font-size: 10px; font-weight: 600; color: #444; margin: 6px 0 3px; }
-.spending-period + .spending-period { margin-top: 10px; }
 .derived { font-size: 10px; color: #1a5a2a; background: #f1f8f2; border-left: 2px solid #7bb68a; padding: 3px 6px; margin: 3px 0 4px; line-height: 1.4; }
 .derived:empty { display: none; }
 .derived-inline { font-size: 10px; color: #1a5a2a; margin-left: 6px; }
 .derived-value { display: block; padding: 3px 6px; border: 1px dashed #b9cdb9; border-radius: 3px; font-size: 11px; background: #f1f8f2; color: #1a5a2a; min-height: 22px; }
-.drawdown-note { font-size: 10px; color: #777; margin: 4px 0 0; }
 .btn-sm { background: none; border: 1px solid #ccc; border-radius: 3px; cursor: pointer; font-size: 10px; padding: 3px 6px; color: #555; }
 .btn-sm:hover { background: #f0f0f0; }
 .input-action { display: flex; gap: 4px; }

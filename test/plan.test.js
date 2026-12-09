@@ -5,7 +5,9 @@ import {
   drawdownParams, spendingParams, movingCostParams, eventParams, cloneLists,
 } from '../src/form.js';
 import { addSpending, ensureSpendingStages, defaultSpendingLines } from '../src/spending.js';
-import { addDrawdown } from '../src/drawdowns.js';
+import { addDrawdown, defaultDrawdownLines, drawdownLineName } from '../src/drawdowns.js';
+import { FIELD_SCHEMA } from '../src/form.js';
+import { TAX_PAYERS, TAX_BANDS, PENSION_TAX_FREE } from '../src/constants.js';
 import { addEvent } from '../src/events.js';
 import { addMoveCost } from '../src/moveCosts.js';
 import { spendingSchedule, spendingAt } from '../src/simulation.js';
@@ -228,7 +230,7 @@ test('list snapshots are detached and complete', () => {
   const source = {
     events: [{ fractYear: 2030, amount: 1, description: 'a', currency: 'GBP', kind: 'receipt' }],
     repeatingCosts: [{ startFY: 2031, endFY: 2035, frequency: 'two-yearly', amount: 3, description: 'r', currency: 'EUR' }],
-    drawdowns: [{ anchor: 'ukMove', year: '', quarter: '0', rate: '5' }],
+    drawdowns: [{ period: 'pre', anchor: 'ukMove', year: '', quarter: '0', rate: '5' }],
     ukSpending: [{ period: 'pre', anchor: 'ukPurchase', year: '', quarter: '0', amount: '1', currency: 'EUR' }],
     ukMoveCosts: [{ description: 'x', amount: 2, currency: 'GBP' }],
   };
@@ -243,22 +245,18 @@ test('list snapshots are detached and complete', () => {
 });
 test('a row "+" inserts the new row directly below that row', () => {
   const lines = [
-    { anchor: 'ukMove', year: '', quarter: '0', rate: '5.0' },
-    { anchor: 'statePension', year: '', quarter: '0', rate: '3.0' },
+    { period: 'pre', anchor: 'ukMove', year: '', quarter: '0', rate: '5.0' },
+    { period: 'one', anchor: 'onePension', year: '', quarter: '0', rate: '3.0' },
   ];
   let changes = 0;
-  addDrawdown(lines, () => { changes += 1; }, dates, 0);
+  addDrawdown(lines, () => { changes += 1; }, dates, 'pre', 0);
   assert.equal(changes, 1);
   assert.equal(lines.length, 3);
-  assert.deepEqual(lines[1], { anchor: 'custom', year: '2041', quarter: '0.25', rate: '5.0' });
-  assert.equal(lines[2].anchor, 'statePension');
+  assert.deepEqual(lines[1], { period: 'pre', anchor: 'custom', year: '2041', quarter: '0.25', rate: '5.0' });
+  assert.equal(lines[2].anchor, 'onePension');
   // A year on is already taken, so the next free quarter is used.
-  addDrawdown(lines, () => {}, dates, 0);
-  assert.deepEqual(lines[1], { anchor: 'custom', year: '2041', quarter: '0.5', rate: '5.0' });
-  // An empty list gets the UK-move line.
-  const empty = [];
-  addDrawdown(empty, () => {}, dates);
-  assert.equal(empty[0].anchor, 'ukMove');
+  addDrawdown(lines, () => {}, dates, 'pre', 0);
+  assert.deepEqual(lines[1], { period: 'pre', anchor: 'custom', year: '2041', quarter: '0.5', rate: '5.0' });
 
   const events = [{ kind: 'cost', description: 'a' }, { kind: 'receipt', description: 'b' }];
   addEvent(events, 'cost', () => {}, 0);
@@ -270,4 +268,42 @@ test('a row "+" inserts the new row directly below that row', () => {
   assert.deepEqual(costs.map(cost => cost.description), ['a', '', 'b']);
   addMoveCost(costs, () => {});
   assert.equal(costs.length, 4);
+});
+
+test('drawdown lines are grouped by pension phase, like spending lines', () => {
+  assert.deepEqual(defaultDrawdownLines().map(line => [line.period, line.anchor, line.rate]), [
+    ['pre', 'ukMove', '5.0'], ['one', 'onePension', '3.0'], ['both', 'bothPensions', '3.0'],
+  ]);
+  // Defaults start at distinct quarters, so a new form validates.
+  const starts = drawdownParams(defaultDrawdownLines(), dates).map(line => line.startFY);
+  assert.deepEqual(starts, [2040.25, 2043.5, 2046]);
+
+  // An empty group gets a line anchored to its own start, copying the last rate.
+  const lines = [{ period: 'pre', anchor: 'ukMove', year: '', quarter: '0', rate: '4.0' }];
+  addDrawdown(lines, () => {}, dates, 'both');
+  assert.deepEqual(lines[1], { period: 'both', anchor: 'bothPensions', year: '', quarter: '0', rate: '4.0' });
+
+  // A "+" that would leave the group steps a quarter instead of a year.
+  const tight = [{ period: 'one', anchor: 'custom', year: '2045', quarter: '0.5', rate: '2.0' }];
+  addDrawdown(tight, () => {}, dates, 'one', 0);
+  assert.deepEqual(tight[1], { period: 'one', anchor: 'custom', year: '2045', quarter: '0.75', rate: '2.0' });
+
+  // Lines are numbered within their group.
+  const mixed = [
+    { period: 'pre' }, { period: 'one' }, { period: 'pre' }, { period: 'one' }, { period: 'both' },
+  ];
+  assert.equal(drawdownLineName(mixed, 2), 'Pre-Pension drawdown line 2');
+  assert.equal(drawdownLineName(mixed, 3), 'One Pension drawdown line 2');
+  assert.equal(drawdownLineName(mixed, 4), 'Both Pensions drawdown line 1');
+});
+
+test('tax settings are fixed: two taxpayers with a 12,570 personal allowance, no form inputs', () => {
+  assert.equal(TAX_PAYERS, 2);
+  assert.equal(TAX_BANDS.personalAllowance, 12570);
+  assert.equal(PENSION_TAX_FREE, 0.25);
+  const ids = FIELD_SCHEMA.map(field => field.id);
+  for (const id of ['taxPayers', 'taxAllowance', 'taxBasicLimit', 'taxHigherLimit', 'taxBasicRate',
+    'taxHigherRate', 'taxAddRate', 'pensionTaxFree', 'taxSavingsStartBand']) {
+    assert.ok(!ids.includes(id), id);
+  }
 });

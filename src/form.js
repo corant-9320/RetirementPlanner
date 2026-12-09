@@ -6,6 +6,7 @@ import { formatMoney, currentFractYear } from './utils.js';
 import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
 import { strictNumber, planDates, resolveLineStart, SPENDING_PERIODS } from './plan.js';
 import { REPEAT_FREQUENCY_KEYS, DEFAULT_REPEAT_FREQUENCY, everyQuartersFor } from './repeating.js';
+import { TAX_PAYERS, PENSION_TAX_FREE, TAX_BANDS } from './constants.js';
 
 // ── Currency state ──────────────────────────────
 const fieldCurrency = {};
@@ -165,9 +166,6 @@ export const FIELD_SCHEMA = Object.freeze([
     'eurGbp', 'monthsWork', 'savingsRate', 'borrowRate', 'pensionRate',
     'spIncrease', 'houseGrowth', 'spUserYear', 'spUser2Year', 'spSpouseYear',
     'houseSaleYear', 'rentMonths',
-    'taxPayers', 'taxAllowance', 'taxBasicLimit', 'taxHigherLimit',
-    'taxBasicRate', 'taxHigherRate', 'taxAddRate', 'pensionTaxFree',
-    'taxSavingsStartBand',
   ].map(id => ({ id, kind: 'plain' })),
   ...[
     'spUserQ', 'spUser2Q', 'spSpouseQ', 'houseSaleQ',
@@ -178,6 +176,7 @@ export const FIELD_SCHEMA = Object.freeze([
 /** Detached copy of raw drawdown-line UI values. */
 export function cloneDrawdownLines(lines) {
   return (lines || []).map(line => ({
+    period: SPENDING_PERIODS.includes(line.period) ? line.period : 'pre',
     anchor: String(line.anchor ?? 'custom'),
     year: String(line.year ?? ''),
     quarter: String(line.quarter ?? '0'),
@@ -361,17 +360,9 @@ export function readParams(lists) {
     targetSpend: readMoney('targetSpend'),
     ukSpending: spendingParams(lists.ukSpending, dates, eurGbp),
     movingCosts: movingCostParams(lists.ukMoveCosts, lists.purchaseMoveCosts, dates, eurGbp),
-    taxPayers: readPlain('taxPayers'),
-    pensionTaxFree: readPlain('pensionTaxFree') / 100,
-    taxBands: {
-      personalAllowance: readPlain('taxAllowance'),
-      basicLimit: readPlain('taxBasicLimit'),
-      higherLimit: readPlain('taxHigherLimit'),
-      basicRate: readPlain('taxBasicRate') / 100,
-      higherRate: readPlain('taxHigherRate') / 100,
-      additionalRate: readPlain('taxAddRate') / 100,
-      savingsStartBand: readPlain('taxSavingsStartBand'),
-    },
+    taxPayers: TAX_PAYERS,
+    pensionTaxFree: PENSION_TAX_FREE,
+    taxBands: { ...TAX_BANDS },
     events: eventParams(lists.events),
     repeatingCosts: repeatingCostParams(lists.repeatingCosts),
   };

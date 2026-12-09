@@ -22,7 +22,7 @@ import {
   getFieldCurrency,
 } from './form.js';
 import { renderEvents, eventControlId, renderRepeatingCosts, repeatControlId } from './events.js';
-import { renderDrawdowns, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
+import { renderDrawdowns, defaultDrawdownLines, drawdownControlId, drawdownLineName } from './drawdowns.js';
 import {
   renderSpending, addSpending, ensureSpendingStages, defaultSpendingLines, spendingControlId, SPENDING_PERIODS,
 } from './spending.js';
@@ -55,7 +55,11 @@ const state = {
 const costsListEl = document.getElementById('costs-list');
 const receiptsListEl = document.getElementById('receipts-list');
 const repeatingCostsListEl = document.getElementById('repeating-costs-list');
-const drawdownsListEl = document.getElementById('drawdowns-list');
+const drawdownListEls = {
+  pre: document.getElementById('drawdowns-list'),
+  one: document.getElementById('drawdowns-one-list'),
+  both: document.getElementById('drawdowns-both-list'),
+};
 const spendingListEls = {
   pre: document.getElementById('spending-list'),
   one: document.getElementById('spending-one-list'),
@@ -98,13 +102,6 @@ const VALIDATION_FIELD_IDS = {
   spSpouseFY: 'spSpouseYear',
   houseSaleFY: 'houseSaleYear',
   housePurchaseFY: 'rentMonths',
-  'taxBands.personalAllowance': 'taxAllowance',
-  'taxBands.basicLimit': 'taxBasicLimit',
-  'taxBands.higherLimit': 'taxHigherLimit',
-  'taxBands.basicRate': 'taxBasicRate',
-  'taxBands.higherRate': 'taxHigherRate',
-  'taxBands.additionalRate': 'taxAddRate',
-  'taxBands.savingsStartBand': 'taxSavingsStartBand',
 };
 
 /** Anchored lines point errors about their start at the anchor select. */
@@ -119,7 +116,6 @@ function controlIdFor(field) {
     const i = Number(line[1]);
     return drawdownControlId(i, line[2] === 'rate' ? 'rate' : startPart(state.drawdowns[i]));
   }
-  if (field === 'drawdowns') return 'btn-add-drawdown';
   const spend = /^ukSpending\[(\d+)\]\.(startFY|amount)$/.exec(text);
   if (spend) {
     const i = Number(spend[1]);
@@ -217,13 +213,13 @@ function renderLists() {
   renderEvents(costsListEl, state.events, 'cost', onListMutated, { emptyId: 'btn-add-cost' });
   renderEvents(receiptsListEl, state.events, 'receipt', onListMutated, { emptyId: 'btn-add-receipt' });
   renderRepeatingCosts(repeatingCostsListEl, state.repeatingCosts, onListMutated, { emptyId: 'btn-add-repeating-cost' });
-  renderDrawdowns(drawdownsListEl, state.drawdowns, {
-    onChanged: onListMutated,
-    onOptimise: optimiseDrawdownLine,
-    getDates: readPlanDates,
-    emptyId: 'btn-add-drawdown',
-  });
   SPENDING_PERIODS.forEach(period => {
+    renderDrawdowns(drawdownListEls[period], state.drawdowns, {
+      period,
+      onChanged: onListMutated,
+      onOptimise: optimiseDrawdownLine,
+      getDates: readPlanDates,
+    });
     renderSpending(spendingListEls[period], state.ukSpending, {
       period,
       onChanged: onListMutated,
@@ -276,7 +272,7 @@ redoBtnEl.addEventListener('click', () => {
 });
 
 // Any committed field change, quarter selection, or currency toggle is a step.
-// (#drawdowns-list sits inside #form-grid.)
+// (The drawdown lists sit inside #form-grid.)
 document.addEventListener('change', e => {
   if (e.target.closest('#form-grid')) {
     refreshDerived();
@@ -342,21 +338,21 @@ document.getElementById('btn-run').addEventListener('click', runSimulation);
 // ── Find the lowest drawdown that keeps savings positive ──
 const OPTIMISE_STATUS_MS = 8000;
 
-function drawdownFailureMessage(result, n) {
+function drawdownFailureMessage(result, name) {
   const when = fmtYQ(result.shortfallFQ);
   switch (result.reason) {
     case 'before-drawdown':
-      return `Savings go negative in ${when}, before drawdown line ${n} starts, so no rate on that line can prevent it.`;
+      return `Savings go negative in ${when}, before ${name} starts, so no rate on that line can prevent it.`;
     case 'no-effect':
       return `Savings go negative in ${when} and there is no pension pot to draw from.`;
     default:
-      return `No rate up to 100% on drawdown line ${n} keeps savings above zero. The best (${result.bestPercent.toFixed(1)}%) still runs out in ${when}.`;
+      return `No rate up to 100% on ${name} keeps savings above zero. The best (${result.bestPercent.toFixed(1)}%) still runs out in ${when}.`;
   }
 }
 
 /** "Find lowest" for one line: other lines and every other input stay fixed. */
 function optimiseDrawdownLine(index) {
-  const n = index + 1;
+  const name = drawdownLineName(state.drawdowns, index);
   // Commit any in-progress edit so the run uses what is on screen.
   paramHistory.flush();
   const validated = validatedParams();
@@ -368,7 +364,7 @@ function optimiseDrawdownLine(index) {
 
   const result = findMinimumDrawdown(validated.params, validated.startFY, index);
   if (!result.ok) {
-    setStatus(drawdownFailureMessage(result, n), true, OPTIMISE_STATUS_MS);
+    setStatus(drawdownFailureMessage(result, name), true, OPTIMISE_STATUS_MS);
     return;
   }
 
@@ -378,8 +374,8 @@ function optimiseDrawdownLine(index) {
   runSimulation();
   setStatus(
     result.percent === 0
-      ? `Savings stay above zero with no drawdown on line ${n}, so it is set to 0.0%.`
-      : `Drawdown line ${n} set to ${result.percent.toFixed(1)}%, the lowest rate that keeps savings above zero.`,
+      ? `Savings stay above zero with no drawdown on ${name}, so it is set to 0.0%.`
+      : `${name} set to ${result.percent.toFixed(1)}%, the lowest rate that keeps savings above zero.`,
     false,
     OPTIMISE_STATUS_MS,
   );

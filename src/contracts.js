@@ -8,7 +8,7 @@
 /** @typedef {{startFY:number, rate:number}} DrawdownLine - Domain drawdown line: quarter-aligned start and annual decimal rate. */
 /** @typedef {'custom'|'ukMove'|'ukPurchase'|'statePension'|'onePension'|'bothPensions'} LineAnchor - Plan date a schedule line starts at; 'custom' uses its own year + quarter. */
 /** @typedef {'pre'|'one'|'both'} SpendingPeriod - UK spending phase: before either state pension, one partner's pension, or both partners' pensions. */
-/** @typedef {{anchor:LineAnchor, year:string, quarter:string, rate:string}} DrawdownSnapshot - Raw UI values of one drawdown line. */
+/** @typedef {{period:SpendingPeriod, anchor:LineAnchor, year:string, quarter:string, rate:string}} DrawdownSnapshot - Raw UI values of one drawdown line, shown in its pension phase. */
 /** @typedef {{period:SpendingPeriod, anchor:LineAnchor, year:string, quarter:string, amount:string, currency:Currency}} SpendingSnapshot - Raw UI values of one UK spending line (annual amount). */
 /** @typedef {{description:string, amount:number, currency:Currency}} MoveCostSnapshot - One moving-cost entry (positive amount), dated by its move. */
 /** @typedef {Event & {kind:'cost'|'receipt'}} EventSnapshot - Ad hoc entry as entered: positive amount plus its kind. */

@@ -134,68 +134,68 @@
         <div id="purchase-move-costs-list"></div>
       </div>
 
-      <!-- UK spending periods, split by state-pension phase -->
+      <!-- UK pension phases: each has its own spending and drawdown lines -->
       <div class="section">
-        <div class="section-title"><span class="stage">5</span> UK spending periods</div>
+        <div class="section-title"><span class="stage">5</span> Pre-Pension</div>
+        <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
+        <div id="spending-list"></div>
+        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Pension drawdown % / yr</span><span></span><span></span></div>
+        <div id="drawdowns-list"></div>
+      </div>
 
-        <div class="spending-period">
-          <div class="list-head">Pre-Pension</div>
-          <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
-          <div id="spending-list"></div>
-        </div>
-
-        <div class="spending-period">
-          <div class="list-head">One Pension</div>
-          <div class="sp-head" id="sp-head-one" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
-          <div id="state-pension-one-list">
-            <div class="sp-row" id="sp-row-user">
-              <span class="sp-name">You (1)</span>
-              <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
-                <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><div class="cur-toggle" data-id="spUser"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-              </div>
-              <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
-                <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-              </div>
+      <div class="section">
+        <div class="section-title"><span class="stage">6</span> One Pension</div>
+        <div class="sp-head" id="sp-head-one" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
+        <div id="state-pension-one-list">
+          <div class="sp-row" id="sp-row-user">
+            <span class="sp-name">You (1)</span>
+            <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
+              <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><div class="cur-toggle" data-id="spUser"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
             </div>
-            <div class="sp-row" id="sp-row-user2">
-              <span class="sp-name">You (2)</span>
-              <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
-                <div class="money-wrap"><input type="text" id="spUser2" value="0" /><div class="cur-toggle" data-id="spUser2"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-              </div>
-              <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
-                <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-              </div>
+            <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
+              <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
             </div>
           </div>
-          <div class="row sp-increase-row">
-            <div class="field"><label>Annual increase % (real)</label>
-              <input class="plain" type="number" id="spIncrease" step="0.1" value="2.0" />
+          <div class="sp-row" id="sp-row-user2">
+            <span class="sp-name">You (2)</span>
+            <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
+              <div class="money-wrap"><input type="text" id="spUser2" value="0" /><div class="cur-toggle" data-id="spUser2"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
             </div>
-            <div class="field"></div>
-          </div>
-          <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
-          <div id="spending-one-list"></div>
-        </div>
-
-        <div class="spending-period">
-          <div class="list-head">Both Pensions</div>
-          <div class="sp-head" id="sp-head-both" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
-          <div id="state-pension-both-list">
-            <div class="sp-row" id="sp-row-spouse">
-              <span class="sp-name">Spouse</span>
-              <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
-                <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><div class="cur-toggle" data-id="spSpouse"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
-              </div>
-              <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
-                <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
-              </div>
+            <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
+              <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
             </div>
           </div>
-          <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
-          <div id="spending-both-list"></div>
         </div>
+        <div class="row sp-increase-row">
+          <div class="field"><label>Annual increase % (real)</label>
+            <input class="plain" type="number" id="spIncrease" step="0.1" value="2.0" />
+          </div>
+          <div class="field"></div>
+        </div>
+        <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
+        <div id="spending-one-list"></div>
+        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Pension drawdown % / yr</span><span></span><span></span></div>
+        <div id="drawdowns-one-list"></div>
+      </div>
 
-        <p class="drawdown-note">NL spending applies until the first period starts. Each period applies until the next one starts.</p>
+      <div class="section">
+        <div class="section-title"><span class="stage">7</span> Both Pensions</div>
+        <div class="sp-head" id="sp-head-both" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
+        <div id="state-pension-both-list">
+          <div class="sp-row" id="sp-row-spouse">
+            <span class="sp-name">Spouse</span>
+            <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
+              <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><div class="cur-toggle" data-id="spSpouse"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            </div>
+            <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
+              <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
+            </div>
+          </div>
+        </div>
+        <div class="line-head spending-line-head" aria-hidden="true"><span>Starts at</span><span>Spending / yr <small class="label-note">excl. rent</small></span><span></span><span></span></div>
+        <div id="spending-both-list"></div>
+        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Pension drawdown % / yr</span><span></span><span></span></div>
+        <div id="drawdowns-both-list"></div>
       </div>
 
       <!-- Ad hoc one-off entries: costs and receipts in separate lists -->
@@ -214,7 +214,7 @@
 
       <!-- Private Pension -->
       <div class="section">
-        <div class="section-title"><span class="stage">6</span> Private pension</div>
+        <div class="section-title"><span class="stage">8</span> Private pension</div>
         <div class="row">
           <div class="field"><label>Current pot (total)</label>
             <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" /><span class="currency-static">£</span></div>
@@ -234,66 +234,7 @@
             <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><input type="text" id="pensionStandardLifeD2025994000" value="0" /></div>
           </div>
         </details>
-        <div class="list-head">UK drawdown</div>
-        <div class="line-head" aria-hidden="true"><span>Starts at</span><span>Annual drawdown %</span><span></span><span></span></div>
-        <div id="drawdowns-list"></div>
       </div>
-
-      <!-- State pension rows now sit in the spending phase where they start. -->
-
-      <!-- Tax -->
-      <div class="section">
-        <div class="section-title">Tax</div>
-        <div class="row">
-          <div class="field"><label>Taxpayers (income split)</label>
-            <input class="plain" type="number" id="taxPayers" step="1" min="1" value="2" />
-          </div>
-          <div class="field"><label>Personal allowance / person</label>
-            <input class="plain" type="number" id="taxAllowance" step="10" value="12570" />
-          </div>
-        </div>
-        <details class="tax-details">
-          <summary>Tax calculation details</summary>
-          <div class="tax-help">
-            <p class="tax-note"><strong>Taxable income</strong> = state pension + the taxable portion of private pension drawdown + savings interest (above the Personal Savings Allowance). Net salary and savings drawdown are excluded.</p>
-            <p class="tax-note">The pension pot is treated as uncrystallised: the tax-free % below is deducted from each drawdown, and only the remainder is taxable.</p>
-            <p class="tax-note"><strong>Who pays.</strong> The private pension and the two "You" state pensions are taxed on person 1 (the older partner, who owns the pot). The spouse's state pension is taxed on person 2. Savings interest is treated as jointly held and split equally. Each person gets their own allowance and bands.</p>
-            <p class="tax-note"><strong>When.</strong> Tax is charged on a cumulative UK tax-year basis (April–March), the same way PAYE works: income accrues across the year and each quarter is charged the movement in the running total. One personal allowance therefore covers the year's actual income, and a quarter can show a refund if an earlier quarter over-collected. Because tax years straddle calendar years, the tax on an annual row will not always match that row's own income.</p>
-            <p class="tax-note">Savings interest stacks on top of pension income and is relieved at 0% by two allowances before any tax is charged: the savings starting-rate band below (reduced £-for-£ by non-savings income above the personal allowance, so it disappears once pension income exceeds allowance + band), then a Personal Savings Allowance of £1,000 (basic rate) / £500 (higher rate) / £0 (additional rate). The personal-allowance taper above £100k is not modelled — this is an estimate only.</p>
-            <div class="row">
-              <div class="field"><label>Basic rate up to</label>
-                <input class="plain" type="number" id="taxBasicLimit" step="10" value="50270" />
-              </div>
-              <div class="field"><label>Higher rate up to</label>
-                <input class="plain" type="number" id="taxHigherLimit" step="10" value="125140" />
-              </div>
-            </div>
-            <div class="row">
-              <div class="field"><label>Basic rate %</label>
-                <input class="plain" type="number" id="taxBasicRate" step="1" value="20" />
-              </div>
-              <div class="field"><label>Higher rate %</label>
-                <input class="plain" type="number" id="taxHigherRate" step="1" value="40" />
-              </div>
-            </div>
-            <div class="row">
-              <div class="field"><label>Additional rate %</label>
-                <input class="plain" type="number" id="taxAddRate" step="1" value="45" />
-              </div>
-              <div class="field"><label>Pension tax-free % / drawdown</label>
-                <input class="plain" type="number" id="pensionTaxFree" step="1" value="25" />
-              </div>
-            </div>
-            <div class="row">
-              <div class="field"><label>Savings starting-rate band</label>
-                <input class="plain" type="number" id="taxSavingsStartBand" step="100" value="5000" />
-              </div>
-              <div class="field"></div>
-            </div>
-          </div>
-        </details>
-      </div>
-
 
       <div id="form-full">
         <div id="form-errors" class="form-errors" role="alert" tabindex="-1" hidden></div>

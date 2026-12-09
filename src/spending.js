@@ -100,7 +100,7 @@ export function renderSpending(listEl, lines, { period, onChanged, onAdd, getDat
 }
 
 /** Start of the group after this one, or Infinity for the last group. */
-function phaseEnd(period, dates) {
+export function phaseEnd(period, dates) {
   const end = period === 'pre' ? dates?.onePension : period === 'one' ? dates?.bothPensions : NaN;
   return Number.isFinite(end) ? end : Infinity;
 }
@@ -114,7 +114,7 @@ function hasStartAt(lines, dates, fy) {
 }
 
 /** First quarter at or after `from` that no line starts in, stopping at `limit`. */
-function freeStart(lines, dates, from, limit) {
+export function freeStart(lines, dates, from, limit) {
   let candidate = from;
   while (candidate < limit - 1e-9 && hasStartAt(lines, dates, candidate)) candidate += 0.25;
   return candidate;
