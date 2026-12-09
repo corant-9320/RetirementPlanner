@@ -320,8 +320,8 @@ test('tax settings are fixed: two taxpayers with a 12,570 personal allowance, no
 });
 test('restoring converts values saved in the other currency to the fixed one', () => {
   const fixed = toFixedCurrencies({
-    fieldCurrency: { salary: 'GBP', houseValue: 'GBP', savings: 'EUR', spUser: 'GBP' },
-    rawValues: { salary: '80,000', houseValue: '400,000', savings: '10,000', spUser: '11,500', targetSpend: '40,000' },
+    fieldCurrency: { salary: 'GBP', houseValue: 'GBP', savings: 'GBP', spUser: 'GBP' },
+    rawValues: { salary: '80,000', houseValue: '400,000', savings: '8,000', spUser: '11,500', targetSpend: '40,000' },
     plainValues: { eurGbp: '0.8' },
     events: [{ fractYear: 2030, amount: 1000, description: 'Gift', currency: 'EUR', kind: 'receipt' }],
     repeatingCosts: [{ startFY: 2031, endFY: 2032, frequency: 'yearly', amount: 500, description: 'r', currency: 'EUR' }],
@@ -332,16 +332,16 @@ test('restoring converts values saved in the other currency to the fixed one', (
     ukMoveCosts: [{ description: 'Van', amount: 2000, currency: 'EUR' }],
     purchaseMoveCosts: [{ description: 'x', amount: 300, currency: 'GBP' }],
   });
-  // Section 1 is EUR: GBP-entered NL values are divided by the rate.
+  // Current savings and section 1 are EUR: GBP-entered values are divided by the rate.
+  assert.equal(fixed.rawValues.savings, '10,000');
   assert.equal(fixed.rawValues.salary, '100,000');
   assert.equal(fixed.rawValues.houseValue, '500,000');
   // targetSpend has no saved currency; the old toggle default was EUR, so it is unchanged.
   assert.equal(fixed.rawValues.targetSpend, '40,000');
   // Everything else is GBP.
-  assert.equal(fixed.rawValues.savings, '8,000');
   assert.equal(fixed.rawValues.spUser, '11,500');
   assert.equal(fixed.fieldCurrency.salary, 'EUR');
-  assert.equal(fixed.fieldCurrency.savings, 'GBP');
+  assert.equal(fixed.fieldCurrency.savings, 'EUR');
   assert.deepEqual([fixed.events[0].amount, fixed.events[0].currency], [800, 'GBP']);
   assert.equal(fixed.repeatingCosts[0].amount, 400);
   assert.deepEqual(fixed.ukSpending.map(line => [line.amount, line.currency]), [['24,000', 'GBP'], ['20,000', 'GBP']]);

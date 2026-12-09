@@ -9,12 +9,12 @@ import { REPEAT_FREQUENCY_KEYS, DEFAULT_REPEAT_FREQUENCY, everyQuartersFor } fro
 import { TAX_PAYERS, PENSION_TAX_FREE, TAX_BANDS } from './constants.js';
 
 // ── Fixed currencies ────────────────────────────
-// Section 1 (NL) money fields are entered in EUR; every other money field and
+// Current savings and the section 1 (NL) money fields are entered in EUR;
 // every list amount is GBP. There are no currency toggles. Snapshots still
 // carry each value's currency, so a save made when a value could be entered
 // in the other currency is converted when it is restored.
 export const EUR_FIELDS = Object.freeze([
-  'salary', 'houseValue', 'mortgageRem', 'mortgagePay', 'mortgageCapital', 'targetSpend',
+  'savings', 'salary', 'houseValue', 'mortgageRem', 'mortgagePay', 'mortgageCapital', 'targetSpend',
 ]);
 
 /** Currency a money field is entered in. */

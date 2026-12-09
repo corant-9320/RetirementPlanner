@@ -158,14 +158,15 @@ test('numbered sections fold and the state is remembered', () => {
   assert.ok(!nl.classList.contains('folded'));
   assert.deepEqual(JSON.parse(store.get(FOLD_STORAGE_KEY)), []);
 });
-test('section 1 money is shown in EUR, every other amount in GBP, with no currency toggles', () => {
+test('current savings and section 1 money are shown in EUR, every other amount in GBP, with no currency toggles', () => {
   assert.equal(doc.querySelectorAll('.cur-toggle').length, 0);
   const symbol = el => el.closest('.money-wrap').querySelector('.currency-static').textContent;
   const nl = doc.querySelector('[data-fold="nl"]');
-  const nlInputs = [...nl.querySelectorAll('.money-wrap input')];
-  assert.ok(nlInputs.length > 0);
-  assert.ok(nlInputs.every(input => symbol(input) === '€'));
-  const others = [...doc.querySelectorAll('.money-wrap input')].filter(input => !nl.contains(input));
+  const eurInputs = [...nl.querySelectorAll('.money-wrap input'), doc.getElementById('savings')];
+  assert.ok(eurInputs.length > 0);
+  assert.ok(eurInputs.every(input => symbol(input) === '€'));
+  const others = [...doc.querySelectorAll('.money-wrap input')]
+    .filter(input => !nl.contains(input) && input.id !== 'savings');
   assert.ok(others.some(input => input.closest('.spending-row')), 'list amounts are included');
   assert.ok(others.every(input => symbol(input) === '£'));
   assert.equal(doc.getElementById('spIncrease'), null);
