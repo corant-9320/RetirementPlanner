@@ -8,15 +8,6 @@ import { attachMoneyFormatting } from './form.js';
 
 export const QUARTERS = [['Q1', '0'], ['Q2', '0.25'], ['Q3', '0.5'], ['Q4', '0.75']];
 
-export const ANCHOR_LABELS = Object.freeze({
-  ukMove: 'UK move',
-  ukPurchase: 'UK purchase',
-  statePension: 'State pension',
-  onePension: 'One pension',
-  bothPensions: 'Both pensions',
-  custom: 'Date',
-});
-
 function quarterSelect(id, label, value) {
   const select = document.createElement('select');
   if (id) select.id = id;
@@ -32,29 +23,17 @@ function quarterSelect(id, label, value) {
 }
 
 /**
- * Start control for a schedule line: an anchor select ("UK move", "State
- * pension", ..., "Date") followed by year + quarter. When anchored, the year
- * and quarter are read-only and show the derived plan date; switching to
- * "Date" keeps the date that was shown so it can be edited from there.
+ * Start control for a schedule line: year + quarter. An anchored line (the
+ * first line of a phase) shows the derived plan date read-only; a 'custom'
+ * line holds its own editable date.
  * @param {object} line - Mutable raw line ({anchor, year, quarter, ...})
- * @param {{ids:{anchor:string,year:string,quarter:string}, label:string, anchors:string[], getDates:Function}} options
+ * @param {{ids:{year:string,quarter:string}, label:string, getDates:Function}} options
  */
-export function buildLineStart(line, { ids, label, anchors, getDates }) {
+export function buildLineStart(line, { ids, label, getDates }) {
   const wrap = document.createElement('div');
   wrap.className = 'line-start';
-
-  const anchorSel = document.createElement('select');
-  anchorSel.id = ids.anchor;
-  anchorSel.className = 'anchor-select';
-  anchorSel.setAttribute('aria-label', `${label} starts at`);
-  anchors.forEach(anchor => {
-    const option = document.createElement('option');
-    option.value = anchor;
-    option.textContent = ANCHOR_LABELS[anchor];
-    if (anchor === line.anchor) option.selected = true;
-    anchorSel.appendChild(option);
-  });
-
+  const anchored = Boolean(line.anchor) && line.anchor !== 'custom';
+  if (anchored) wrap.dataset.anchor = line.anchor;
   const yq = document.createElement('div');
   yq.className = 'yq-wrap';
   const yearInp = document.createElement('input');
@@ -65,36 +44,19 @@ export function buildLineStart(line, { ids, label, anchors, getDates }) {
   yearInp.setAttribute('aria-label', `${label} start year`);
   const qSel = quarterSelect(ids.quarter, `${label} start quarter`, line.quarter);
   yq.append(yearInp, qSel);
-
-  const sync = () => {
-    const custom = anchorSel.value === 'custom';
-    yearInp.disabled = !custom;
-    qSel.disabled = !custom;
-    if (custom) {
-      yearInp.value = line.year;
-      qSel.value = line.quarter;
-    } else {
-      showDate(yearInp, qSel, getDates()[anchorSel.value]);
-    }
-  };
-
-  anchorSel.addEventListener('change', () => {
-    if (anchorSel.value === 'custom' && line.anchor !== 'custom') {
-      // Start editing from the date that was on screen.
-      line.year = yearInp.value;
-      line.quarter = qSel.value;
-    }
-    line.anchor = anchorSel.value;
-    sync();
-  });
-  yearInp.addEventListener('change', () => { line.year = yearInp.value; });
-  qSel.addEventListener('change', () => { line.quarter = qSel.value; });
-
-  wrap.append(anchorSel, yq);
-  sync();
+  if (anchored) {
+    yearInp.disabled = true;
+    qSel.disabled = true;
+    showDate(yearInp, qSel, getDates()[line.anchor]);
+  } else {
+    yearInp.value = line.year;
+    qSel.value = line.quarter;
+    yearInp.addEventListener('change', () => { line.year = yearInp.value; });
+    qSel.addEventListener('change', () => { line.quarter = qSel.value; });
+  }
+  wrap.append(yq);
   return wrap;
 }
-
 function showDate(yearInp, qSel, fy) {
   if (Number.isFinite(fy)) {
     const year = Math.floor(fy);
@@ -104,16 +66,12 @@ function showDate(yearInp, qSel, fy) {
     yearInp.value = '';
   }
 }
-
 /** Update the read-only dates of every anchored line under root. */
 export function refreshAnchoredDates(root, dates) {
-  root.querySelectorAll('.line-start').forEach(wrap => {
-    const anchorSel = wrap.querySelector('.anchor-select');
-    if (!anchorSel || anchorSel.value === 'custom') return;
-    showDate(wrap.querySelector('input'), wrap.querySelector('.yq-wrap select'), dates[anchorSel.value]);
+  root.querySelectorAll('.line-start[data-anchor]').forEach(wrap => {
+    showDate(wrap.querySelector('input'), wrap.querySelector('.yq-wrap select'), dates[wrap.dataset.anchor]);
   });
 }
-
 /** Plain year + quarter for an entry with its own fractional-year date. */
 export function buildDate(fractYear, { ids, label, onChange }) {
   const yq = document.createElement('div');

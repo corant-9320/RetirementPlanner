@@ -36,11 +36,13 @@ test('application shell contains required accessible output and workflow targets
   assert.match(html, /Auto-refresh/);
 });
 
-test('the panel follows the life plan: NL, move, renting, purchase, pension phases with their state pensions, spending and drawdown, ad hoc costs and receipts, private pension', () => {
-  const order = ['id="salary"', 'id="houseSaleYear"', 'id="rentMonths"', 'id="housePurchasePrice"',
+test('the panel follows the life plan: NL, move, renting, purchase, pension phases with their state pensions, spending and drawdown, ad hoc costs and receipts', () => {
+  // The private pension inputs sit at the bottom of the move section (2).
+  const order = ['id="salary"', 'id="houseSaleYear"', 'id="uk-move-costs-list"', 'id="pensionRate"', 'id="rentMonths"', 'id="housePurchasePrice"',
     'data-phase="pre"', 'data-phase="one"', 'id="spUser"', 'id="spUser2"',
     'data-phase="both"', 'id="spSpouse"',
-    'id="costs-list"', 'id="receipts-list"', 'id="pensionRate"'];
+    'id="costs-list"', 'id="receipts-list"'];
+  assert.doesNotMatch(html, /stage">8</);
   const positions = order.map(marker => html.indexOf(marker));
   positions.forEach((position, i) => assert.ok(position > 0, order[i]));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);

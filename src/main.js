@@ -6,7 +6,6 @@
 import { currentFractYear, fmtYQ } from './utils.js';
 import { validateParams } from './validation.js';
 import { simulate } from './simulation.js';
-import { findMinimumDrawdown } from './optimise.js';
 import { drawChart } from './chart.js';
 import { loadColOrder } from './columns.js';
 import {
@@ -22,13 +21,14 @@ import {
   getFieldCurrency,
 } from './form.js';
 import { renderEvents, eventControlId, renderRepeatingCosts, repeatControlId } from './events.js';
-import { renderDrawdowns, defaultDrawdownLines, drawdownControlId, drawdownLineName } from './drawdowns.js';
+import { renderDrawdowns, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
 import {
   renderSpending, addSpending, ensureSpendingStages, defaultSpendingLines, spendingControlId, SPENDING_PERIODS,
 } from './spending.js';
 import { renderMoveCosts, moveCostControlId } from './moveCosts.js';
 import { mountPhaseLists } from './phasedList.js';
 import { refreshAnchoredDates } from './listControls.js';
+import { initFolding, unfoldSectionOf } from './folding.js';
 import { renderResults } from './render.js';
 import { createHistory } from './history.js';
 import {
@@ -97,22 +97,17 @@ const VALIDATION_FIELD_IDS = {
   housePurchaseFY: 'rentMonths',
 };
 
-/** Anchored lines point errors about their start at the anchor select. */
-function startPart(line) {
-  return line && line.anchor && line.anchor !== 'custom' ? 'anchor' : 'year';
-}
-
 function controlIdFor(field) {
   const text = field || '';
   const line = /^drawdowns\[(\d+)\]\.(startFY|rate)$/.exec(text);
   if (line) {
     const i = Number(line[1]);
-    return drawdownControlId(i, line[2] === 'rate' ? 'rate' : startPart(state.drawdowns[i]));
+    return drawdownControlId(i, line[2] === 'rate' ? 'rate' : 'year');
   }
   const spend = /^ukSpending\[(\d+)\]\.(startFY|amount)$/.exec(text);
   if (spend) {
     const i = Number(spend[1]);
-    return spendingControlId(i, spend[2] === 'amount' ? 'amount' : startPart(state.ukSpending[i]));
+    return spendingControlId(i, spend[2] === 'amount' ? 'amount' : 'year');
   }
   const move = /^movingCosts\[(\d+)\]/.exec(text);
   if (move) {
@@ -156,7 +151,10 @@ function showValidationErrors(errors) {
       || error.field || 'Simulation';
     item.textContent = `${label}: ${error.message}`;
     list.appendChild(item);
-    if (control) control.setAttribute('aria-invalid', 'true');
+    if (control) {
+      control.setAttribute('aria-invalid', 'true');
+      unfoldSectionOf(control);
+    }
   });
   formErrorsEl.append(heading, list);
 }
@@ -176,6 +174,7 @@ document.querySelectorAll('.money-wrap input[type=text]').forEach(attachMoneyFor
 initFormAccessibility();
 initCurrencyToggles();
 initPensionAccounts();
+initFolding(formGridEl);
 
 // ── Derived plan values ─────────────────────────
 function setText(id, text) {
@@ -210,7 +209,6 @@ function renderLists() {
     renderDrawdowns(drawdownListEls[period], state.drawdowns, {
       period,
       onChanged: onListMutated,
-      onOptimise: optimiseDrawdownLine,
       getDates: readPlanDates,
     });
     renderSpending(spendingListEls[period], state.ukSpending, {
@@ -327,52 +325,6 @@ function runSimulation() {
 }
 
 document.getElementById('btn-run').addEventListener('click', runSimulation);
-
-// ── Find the lowest drawdown that keeps savings positive ──
-const OPTIMISE_STATUS_MS = 8000;
-
-function drawdownFailureMessage(result, name) {
-  const when = fmtYQ(result.shortfallFQ);
-  switch (result.reason) {
-    case 'before-drawdown':
-      return `Savings go negative in ${when}, before ${name} starts, so no rate on that line can prevent it.`;
-    case 'no-effect':
-      return `Savings go negative in ${when} and there is no pension pot to draw from.`;
-    default:
-      return `No rate up to 100% on ${name} keeps savings above zero. The best (${result.bestPercent.toFixed(1)}%) still runs out in ${when}.`;
-  }
-}
-
-/** "Find lowest" for one line: other lines and every other input stay fixed. */
-function optimiseDrawdownLine(index) {
-  const name = drawdownLineName(state.drawdowns, index);
-  // Commit any in-progress edit so the run uses what is on screen.
-  paramHistory.flush();
-  const validated = validatedParams();
-  if (!validated) {
-    setStatus('Drawdown not optimised: check the highlighted inputs.', true);
-    formErrorsEl.focus();
-    return;
-  }
-
-  const result = findMinimumDrawdown(validated.params, validated.startFY, index);
-  if (!result.ok) {
-    setStatus(drawdownFailureMessage(result, name), true, OPTIMISE_STATUS_MS);
-    return;
-  }
-
-  state.drawdowns[index].rate = result.percent.toFixed(1);
-  renderLists();
-  paramHistory.flush(); // one undoable step
-  runSimulation();
-  setStatus(
-    result.percent === 0
-      ? `Savings stay above zero with no drawdown on ${name}, so it is set to 0.0%.`
-      : `${name} set to ${result.percent.toFixed(1)}%, the lowest rate that keeps savings above zero.`,
-    false,
-    OPTIMISE_STATUS_MS,
-  );
-}
 
 // ── Save / Load / Delete ────────────────────────
 document.getElementById('btn-save').addEventListener('click', () => {

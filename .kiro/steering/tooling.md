@@ -28,7 +28,7 @@ These rules come from a session that wasted about a third of its tool calls. Fol
 - Test summary: `npm test 2>&1 | Select-Object -Last 8`. Failures: `npm test 2>&1 | Select-String -Pattern '^not ok|✖|AssertionError|expected|actual'`.
 - UI wiring: `node --test test/ui.test.js` runs `index.html` + `src/main.js` in jsdom (a dev dependency). Extend that file for panel changes. Don't write ad hoc smoke scripts or install packages elsewhere.
 - Saved-scenario fixtures must include every field their schema's validator requires (e.g. all `PENSION_ACCOUNT_IDS` in `rawValues`). An invalid fixture is silently ignored on load, and the form falls back to its defaults.
-- In UI tests, select controls by id or a specific class (`.btn-add`, `.btn-del`, `.btn-optimise`), not "first button".
+- In UI tests, select controls by id or a specific class (`.btn-add`, `.btn-del`, `.fold-toggle`), not "first button".
 
 ## Git and shell
 

@@ -9,7 +9,7 @@
  * start before the UK move (validated), so nothing is drawn while in NL.
  */
 import { SPENDING_PERIODS } from './plan.js';
-import { PHASE_LABELS, lineNumberInPhase, phaseOf, addPhasedLine, renderPhasedLines } from './phasedList.js';
+import { addPhasedLine, renderPhasedLines } from './phasedList.js';
 
 /** Anchors offered in each group; an existing line's anchor is always kept. */
 export const DRAWDOWN_PERIOD_ANCHORS = Object.freeze({
@@ -41,14 +41,7 @@ export function drawdownControlId(index, part) {
   return `drawdown-${part}-${index}`;
 }
 
-/** Name of the line at `index` as shown to the user, e.g. "One Pension drawdown line 2". */
-export function drawdownLineName(lines, index) {
-  return `${PHASE_LABELS[phaseOf(lines[index])]} ${NOUN} ${lineNumberInPhase(lines, index)}`;
-}
-
-function buildRate(line, i, name, onOptimise) {
-  const wrap = document.createElement('div');
-  wrap.className = 'input-action';
+function buildRate(line, i, name) {
   const input = document.createElement('input');
   input.className = 'plain';
   input.type = 'number';
@@ -58,25 +51,16 @@ function buildRate(line, i, name, onOptimise) {
   input.placeholder = '%';
   input.setAttribute('aria-label', `${name} annual rate %`);
   input.addEventListener('change', () => { line.rate = input.value; });
-  const opt = document.createElement('button');
-  opt.type = 'button';
-  opt.className = 'btn-sm btn-optimise';
-  opt.textContent = 'Find lowest';
-  opt.title = 'Set the lowest % for this line that keeps savings from going negative';
-  opt.setAttribute('aria-label', `Find lowest rate for ${name}`);
-  opt.addEventListener('click', () => onOptimise(i));
-  wrap.append(input, opt);
-  return wrap;
+  return input;
 }
 
 /**
  * Render one group's drawdown lines into the given container element.
  * @param {HTMLElement} listEl
  * @param {Array} lines - Mutable raw lines (all groups)
- * @param {{period:string, onChanged:Function, onOptimise:Function, getDates:Function}} handlers
- *   onOptimise(index) runs "Find lowest" for the line at index
+ * @param {{period:string, onChanged:Function, getDates:Function}} handlers
  */
-export function renderDrawdowns(listEl, lines, { period, onChanged, onOptimise, getDates }) {
+export function renderDrawdowns(listEl, lines, { period, onChanged, getDates }) {
   renderPhasedLines(listEl, lines, {
     period,
     noun: NOUN,
@@ -87,10 +71,9 @@ export function renderDrawdowns(listEl, lines, { period, onChanged, onOptimise, 
     onChanged,
     onAdd: (group, index) => addDrawdown(lines, onChanged, getDates(), group, index),
     emptyId: `btn-add-drawdown-${period}`,
-    buildValue: (line, i, name) => buildRate(line, i, name, onOptimise),
+    buildValue: buildRate,
   });
 }
-
 /**
  * Add a line to one group (see addPhasedLine), copying the rate of the row it
  * follows.

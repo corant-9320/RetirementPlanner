@@ -26,6 +26,12 @@ h1 { font-size: 14px; font-weight: 700; margin: 0; color: #1a3a5c; }
 .auto-refresh { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: #555; white-space: nowrap; cursor: pointer; }
 .auto-refresh input { margin: 0; accent-color: #1a6eb5; }
 .section { margin-bottom: 7px; }
+/* ── Fold arrows on numbered sections ── */
+.section-title.foldable { cursor: pointer; user-select: none; }
+.fold-toggle { border: none; background: none; padding: 0 4px 0 0; font-size: 8px; color: #1a6eb5; cursor: pointer; vertical-align: 1px; }
+.fold-toggle::before { content: '\25BC'; }
+.section.folded .fold-toggle::before { content: '\25B6'; }
+.section.folded > :not(.section-title) { display: none; }
 .section-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: #555; margin-bottom: 3px; padding-bottom: 1px; border-bottom: 1px solid #eee; }
 .row  { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; margin-bottom: 2px; }
 .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px 6px; margin-bottom: 2px; }
@@ -40,9 +46,6 @@ label { font-size: 9px; color: #666; line-height: 1.2; }
 .sp-name { font-size: 10px; font-weight: 600; color: #444; }
 .sp-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ── Run button pinned to the bottom of the scrolling panel ── */
-.run-bar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #e3e3e3; margin: 0 -14px; padding: 6px 14px; z-index: 2; }
-.run-bar #btn-run { margin-top: 0; }
 
 /* ── Money input ── */
 .money-wrap { display: flex; }
@@ -94,9 +97,8 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .drawdown-row, .spending-row, .line-head { display: grid; grid-template-columns: 1.3fr 1fr 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 .spending-row, .spending-line-head { grid-template-columns: 1.3fr 1fr 24px 24px; }
 .line-head { font-size: 10px; color: #666; margin-top: 4px; }
+.line-head .line-title { font-weight: 700; color: #444; margin-right: 6px; }
 .line-start { display: flex; gap: 4px; min-width: 0; }
-.line-start .anchor-select { padding: 3px 4px; border: 1px solid #ccc; border-radius: 3px; font-size: 10px; background: #fafafa; color: #444; min-width: 0; }
-.line-start .anchor-select { flex: 0 0 92px; }
 .line-start .yq-wrap { flex: 1; min-width: 0; }
 .yq-wrap input:disabled, .yq-wrap select:disabled { background: #f0f2f5; color: #555; cursor: default; }
 .cost-row { display: grid; grid-template-columns: 1fr 130px 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
@@ -110,17 +112,12 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .derived-value { display: block; padding: 3px 6px; border: 1px dashed #b9cdb9; border-radius: 3px; font-size: 11px; background: #f1f8f2; color: #1a5a2a; min-height: 22px; }
 .btn-sm { background: none; border: 1px solid #ccc; border-radius: 3px; cursor: pointer; font-size: 10px; padding: 3px 6px; color: #555; }
 .btn-sm:hover { background: #f0f0f0; }
-.input-action { display: flex; gap: 4px; }
-.input-action input { flex: 1; min-width: 0; }
-.input-action .btn-sm { flex-shrink: 0; white-space: nowrap; }
 .btn-del { color: #b00; border-color: #f5c6c6; padding: 3px 5px; }
 .btn-del:hover { background: #fff0f0; }
 .btn-add { color: #1a6eb5; border-color: #b9d3ea; padding: 3px 5px; font-weight: 700; }
 .btn-add:hover { background: #eef6fc; }
 .sp-increase-row { margin-top: 4px; }
 
-#btn-run { width: 100%; padding: 8px; background: #1a6eb5; color: #fff; border: none; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
-#btn-run:hover { background: #155d9a; }
 
 /* ── Table ── */
 table { border-collapse: collapse; width: 100%; background: #fff; font-size: 12px; border-radius: 4px; overflow: hidden; border: 1px solid #ddd; }
@@ -177,7 +174,6 @@ th.year-heading { text-align: left; }
 
 @media (max-width: 560px) {
   #left-inner { padding: 12px; }
-  .run-bar { margin: 0 -12px; padding: 6px 12px; }
   #save-bar { align-items: stretch; }
   #save-bar input[type=text], #save-bar select { min-width: calc(50% - 4px); font-size: 12px; }
   .sbar-btn { font-size: 11px; min-height: 32px; }

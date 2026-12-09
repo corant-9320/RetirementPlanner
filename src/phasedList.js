@@ -43,12 +43,6 @@ export function freeStart(lines, dates, from, limit) {
   return candidate;
 }
 
-/** Position of lines[index] among the lines of its own phase, from 1. */
-export function lineNumberInPhase(lines, index) {
-  const period = phaseOf(lines[index]);
-  return lines.slice(0, index + 1).filter(line => phaseOf(line) === period).length;
-}
-
 function datedLine(period, fy, values) {
   const year = Math.floor(fy);
   return {
@@ -113,7 +107,38 @@ export function addPhasedLine(lines, { period, afterIndex = -1, dates, anchors, 
 }
 
 /**
+ * Make the first line of a phase start with the phase (read-only, anchored to
+ * `phaseAnchor`) and every later line in it hold its own date. A later line
+ * that was anchored keeps the date it resolved to. Mutates `lines`.
+ * @returns {boolean} Whether any line changed
+ */
+export function pinPhaseStart(lines, period, phaseAnchor, dates) {
+  let changed = false;
+  let first = true;
+  for (const line of lines) {
+    if (phaseOf(line) !== period) continue;
+    if (first) {
+      first = false;
+      if (line.anchor !== phaseAnchor) {
+        line.anchor = phaseAnchor;
+        line.year = '';
+        line.quarter = '0';
+        changed = true;
+      }
+    } else if (line.anchor && line.anchor !== 'custom') {
+      const fy = resolveLineStart(line, dates);
+      const year = Math.floor(fy);
+      line.anchor = 'custom';
+      line.year = Number.isFinite(fy) ? String(year) : '';
+      line.quarter = Number.isFinite(fy) ? String(Math.round((fy - year) * 4) / 4) : '0';
+      changed = true;
+    }
+  }
+  return changed;
+}
+/**
  * Render one phase's lines: start control, value control, delete, "+".
+ * The first line starts with the phase (see pinPhaseStart).
  * A phase with no lines shows a single add button.
  * @param {HTMLElement} listEl
  * @param {Array} lines - Mutable raw lines (all phases)
@@ -121,7 +146,7 @@ export function addPhasedLine(lines, { period, afterIndex = -1, dates, anchors, 
  * @param {string} options.period
  * @param {string} options.noun - e.g. 'drawdown line'; rows are "<Phase> <noun> <n>"
  * @param {string} options.rowClass
- * @param {object} options.anchors - Anchors offered per phase
+ * @param {object} options.anchors - anchors[period][0] is the anchor the phase starts at
  * @param {(index:number, part:string) => string} options.idFor - Control ids
  * @param {(line:object, index:number, name:string) => HTMLElement} options.buildValue
  * @param {Function} options.getDates
@@ -134,7 +159,7 @@ export function renderPhasedLines(listEl, lines, {
 }) {
   listEl.replaceChildren();
   const label = PHASE_LABELS[period] || 'UK';
-  const offered = anchors[period] || ['custom'];
+  pinPhaseStart(lines, period, anchors[period]?.[0] || 'custom', getDates());
   let shown = 0;
   lines.forEach((line, i) => {
     if (phaseOf(line) !== period) return;
@@ -143,9 +168,8 @@ export function renderPhasedLines(listEl, lines, {
     const row = document.createElement('div');
     row.className = rowClass;
     const start = buildLineStart(line, {
-      ids: { anchor: idFor(i, 'anchor'), year: idFor(i, 'year'), quarter: idFor(i, 'quarter') },
+      ids: { year: idFor(i, 'year'), quarter: idFor(i, 'quarter') },
       label: name,
-      anchors: offered.includes(line.anchor) ? offered : [line.anchor, ...offered],
       getDates,
     });
     const del = buildDelete(`Delete ${name}`, () => {
@@ -168,19 +192,22 @@ export function renderPhasedLines(listEl, lines, {
 
 /** Lists placed in every phase section, in display order. */
 const PHASE_LISTS = Object.freeze([
-  { key: 'spending', heads: ['Starts at', 'Spending / yr', 'excl. rent'], headClass: 'line-head spending-line-head' },
-  { key: 'drawdowns', heads: ['Starts at', 'Pension drawdown % / yr'], headClass: 'line-head' },
+  { key: 'spending', title: 'Expenditure', heads: ['Starts at', 'Spending / yr', 'excl. rent'], headClass: 'line-head spending-line-head' },
+  { key: 'drawdowns', title: 'Drawdown', heads: ['Starts at', 'Pension drawdown % / yr'], headClass: 'line-head' },
 ]);
 
 /** Element id of a phase list container, e.g. phaseListId('drawdowns', 'one'). */
 export const phaseListId = (key, period) => `${key}-${period}-list`;
 
-function columnHead({ heads: [start, value, note], headClass }) {
+function columnHead({ title, heads: [start, value, note], headClass }) {
   const head = document.createElement('div');
   head.className = headClass;
   head.setAttribute('aria-hidden', 'true');
   const startEl = document.createElement('span');
-  startEl.textContent = start;
+  const titleEl = document.createElement('span');
+  titleEl.className = 'line-title';
+  titleEl.textContent = title;
+  startEl.append(titleEl, start);
   const valueEl = document.createElement('span');
   valueEl.textContent = value;
   if (note) {

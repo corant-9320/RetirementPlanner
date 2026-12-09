@@ -5,7 +5,8 @@ import {
   drawdownParams, spendingParams, movingCostParams, eventParams, cloneLists,
 } from '../src/form.js';
 import { addSpending, ensureSpendingStages, defaultSpendingLines } from '../src/spending.js';
-import { addDrawdown, defaultDrawdownLines, drawdownLineName } from '../src/drawdowns.js';
+import { addDrawdown, defaultDrawdownLines } from '../src/drawdowns.js';
+import { pinPhaseStart } from '../src/phasedList.js';
 import { FIELD_SCHEMA } from '../src/form.js';
 import { TAX_PAYERS, TAX_BANDS, PENSION_TAX_FREE } from '../src/constants.js';
 import { addEvent } from '../src/events.js';
@@ -288,13 +289,23 @@ test('drawdown lines are grouped by pension phase, like spending lines', () => {
   addDrawdown(tight, () => {}, dates, 'one', 0);
   assert.deepEqual(tight[1], { period: 'one', anchor: 'custom', year: '2045', quarter: '0.75', rate: '2.0' });
 
-  // Lines are numbered within their group.
-  const mixed = [
-    { period: 'pre' }, { period: 'one' }, { period: 'pre' }, { period: 'one' }, { period: 'both' },
+});
+
+test('the first line of a phase starts with the phase; later lines hold their own dates', () => {
+  const dates = { ukMove: 2040, ukPurchase: 2041, statePension: 2041.5, onePension: 2041.5, bothPensions: 2043 };
+  const lines = [
+    { period: 'pre', anchor: 'ukMove', year: '', quarter: '0', rate: '5.0' },
+    { period: 'one', anchor: 'custom', year: '2042', quarter: '0.25', rate: '3.0' },
+    { period: 'pre', anchor: 'ukPurchase', year: '', quarter: '0', rate: '4.0' },
+    { period: 'one', anchor: 'statePension', year: '', quarter: '0', rate: '2.0' },
   ];
-  assert.equal(drawdownLineName(mixed, 2), 'Pre-Pension drawdown line 2');
-  assert.equal(drawdownLineName(mixed, 3), 'One Pension drawdown line 2');
-  assert.equal(drawdownLineName(mixed, 4), 'Both Pensions drawdown line 1');
+  assert.equal(pinPhaseStart(lines, 'pre', 'ukMove', dates), true);
+  assert.deepEqual(lines[0], { period: 'pre', anchor: 'ukMove', year: '', quarter: '0', rate: '5.0' });
+  assert.deepEqual(lines[2], { period: 'pre', anchor: 'custom', year: '2041', quarter: '0', rate: '4.0' });
+  pinPhaseStart(lines, 'one', 'onePension', dates);
+  assert.deepEqual(lines[1], { period: 'one', anchor: 'onePension', year: '', quarter: '0', rate: '3.0' });
+  assert.deepEqual(lines[3], { period: 'one', anchor: 'custom', year: '2041', quarter: '0.5', rate: '2.0' });
+  assert.equal(pinPhaseStart(lines, 'one', 'onePension', dates), false);
 });
 
 test('tax settings are fixed: two taxpayers with a 12,570 personal allowance, no form inputs', () => {

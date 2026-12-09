@@ -14,7 +14,8 @@ inclusion: auto
 - Scenario schema/migration: `src/storage.js`; restore: `src/form.js`; load workflow: `src/main.js`.
 - Events: `src/events.js`; chart: `src/chart.js`; layout/accessibility styling: `src/styles.css`.
 - Pension-phase sections (Pre-Pension / One Pension / Both Pensions): markup is the `[data-phase]` sections in `index.html` (title, state-pension inputs). `mountPhaseLists()` in `src/phasedList.js` appends the spending and drawdown lists (ids `spending-<phase>-list`, `drawdowns-<phase>-list`) and their column heads. To add another per-phase list, add an entry to `PHASE_LISTS` there.
-- Shared per-phase list behaviour (grouping, numbering, "+" placement, free quarters, empty-phase button): `src/phasedList.js`. `src/spending.js` and `src/drawdowns.js` only supply value fields, anchors, ids, wording and the value control.
+- Shared per-phase list behaviour (grouping, numbering, "+" placement, free quarters, empty-phase button, first line pinned to the phase start via `pinPhaseStart`): `src/phasedList.js`.
+- Section fold arrows and their remembered state: `src/folding.js` (sections marked `data-fold` in `index.html`). `src/spending.js` and `src/drawdowns.js` only supply value fields, anchors, ids, wording and the value control.
 - Fixed tax settings (2 taxpayers, 12,570 allowance, bands, 25% tax-free drawdown): `src/constants.js`. The form has no tax inputs.
 - Scenario schema upgrades: the `UPGRADES` table at the top of `src/storage.js` (see `persistence.md`).
 - Page-level UI test: `test/ui.test.js` (jsdom).

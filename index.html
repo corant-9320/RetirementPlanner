@@ -27,6 +27,7 @@
       <h1>💷 Retirement Planner</h1>
       <div class="edit-actions">
         <label class="auto-refresh"><input type="checkbox" id="auto-refresh" /> Auto-refresh</label>
+        <button class="sbar-btn primary" id="btn-run" type="button" title="Run the simulation with the current inputs">Refresh</button>
         <button class="sbar-btn" id="btn-undo" title="Undo parameter change (Ctrl+Z)" aria-label="Undo parameter change" disabled>↶ Undo</button>
         <button class="sbar-btn" id="btn-redo" title="Redo parameter change (Ctrl+Shift+Z)" aria-label="Redo parameter change" disabled>↷ Redo</button>
       </div>
@@ -56,7 +57,7 @@
       </div>
 
       <!-- Stage 1: NL -->
-      <div class="section">
+      <div class="section" data-fold="nl">
         <div class="section-title"><span class="stage">1</span> NL: working &amp; mortgage</div>
         <div class="row">
           <div class="field"><label>Net salary / yr</label>
@@ -94,7 +95,7 @@
       </div>
 
       <!-- Stage 2: move to the UK -->
-      <div class="section">
+      <div class="section" data-fold="uk-move">
         <div class="section-title"><span class="stage">2</span> Sell NL house &amp; move to the UK</div>
         <div class="row">
           <div class="field"><label>Move date (year + quarter)</label>
@@ -104,10 +105,28 @@
         </div>
         <div class="list-head">Moving costs <small class="label-note">dated at the move</small></div>
         <div id="uk-move-costs-list"></div>
+        <div class="row">
+          <div class="field"><label>Current pot (total)</label>
+            <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" /><span class="currency-static">£</span></div>
+          </div>
+          <div class="field"><label>Return rate % (real)</label>
+            <input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" />
+          </div>
+        </div>
+        <details class="pension-accounts">
+          <summary>Pension accounts</summary>
+          <div class="pension-account-grid">
+            <div class="pension-account-heading"><span>Provider</span><span>Account</span><span>Balance (£)</span></div>
+            <div class="pension-account-row"><label for="pensionAviva10285779">Aviva</label><span>10285779</span><input type="text" id="pensionAviva10285779" value="200,000" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737236">Aviva</label><span>1737236</span><input type="text" id="pensionAviva1737236" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737246">Aviva</label><span>1737246</span><input type="text" id="pensionAviva1737246" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionAviva1737221">Aviva</label><span>1737221</span><input type="text" id="pensionAviva1737221" value="0" /></div>
+            <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><input type="text" id="pensionStandardLifeD2025994000" value="0" /></div>
+          </div>
+        </details>
       </div>
-
       <!-- Stage 3: UK renting -->
-      <div class="section">
+      <div class="section" data-fold="uk-rent">
         <div class="section-title"><span class="stage">3</span> UK: renting</div>
         <div class="row">
           <div class="field"><label>Rental period (months)</label>
@@ -120,7 +139,7 @@
       </div>
 
       <!-- Stage 4: UK house purchase -->
-      <div class="section">
+      <div class="section" data-fold="uk-purchase">
         <div class="section-title"><span class="stage">4</span> UK: house purchase</div>
         <div class="row">
           <div class="field"><label>Purchase price</label>
@@ -135,11 +154,11 @@
       </div>
 
       <!-- UK pension phases. phasedList.js mountPhaseLists() appends the spending and drawdown lists to each data-phase section. -->
-      <div class="section" data-phase="pre">
+      <div class="section" data-phase="pre" data-fold="phase-pre">
         <div class="section-title"><span class="stage">5</span> Pre-Pension</div>
       </div>
 
-      <div class="section" data-phase="one">
+      <div class="section" data-phase="one" data-fold="phase-one">
         <div class="section-title"><span class="stage">6</span> One Pension</div>
         <div class="sp-head" id="sp-head-one" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
         <div id="state-pension-one-list">
@@ -170,7 +189,7 @@
         </div>
       </div>
 
-      <div class="section" data-phase="both">
+      <div class="section" data-phase="both" data-fold="phase-both">
         <div class="section-title"><span class="stage">7</span> Both Pensions</div>
         <div class="sp-head" id="sp-head-both" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
         <div id="state-pension-both-list">
@@ -200,36 +219,8 @@
         <div id="receipts-list"></div>
       </div>
 
-      <!-- Private Pension -->
-      <div class="section">
-        <div class="section-title"><span class="stage">8</span> Private pension</div>
-        <div class="row">
-          <div class="field"><label>Current pot (total)</label>
-            <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" /><span class="currency-static">£</span></div>
-          </div>
-          <div class="field"><label>Return rate % (real)</label>
-            <input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" />
-          </div>
-        </div>
-        <details class="pension-accounts">
-          <summary>Pension accounts</summary>
-          <div class="pension-account-grid">
-            <div class="pension-account-heading"><span>Provider</span><span>Account</span><span>Balance (£)</span></div>
-            <div class="pension-account-row"><label for="pensionAviva10285779">Aviva</label><span>10285779</span><input type="text" id="pensionAviva10285779" value="200,000" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737236">Aviva</label><span>1737236</span><input type="text" id="pensionAviva1737236" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737246">Aviva</label><span>1737246</span><input type="text" id="pensionAviva1737246" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737221">Aviva</label><span>1737221</span><input type="text" id="pensionAviva1737221" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><input type="text" id="pensionStandardLifeD2025994000" value="0" /></div>
-          </div>
-        </details>
-      </div>
-
       <div id="form-full">
         <div id="form-errors" class="form-errors" role="alert" tabindex="-1" hidden></div>
-      </div>
-      <!-- Run stays pinned to the bottom of the panel while scrolling -->
-      <div class="run-bar">
-        <button id="btn-run" type="button">Run Simulation →</button>
       </div>
 
     </div><!-- /form-grid -->
@@ -241,7 +232,7 @@
     <div id="warnings" role="status" aria-live="polite"></div>
     <canvas id="nw-chart" role="img" aria-describedby="chart-summary" hidden></canvas>
     <p id="chart-summary" class="chart-summary" aria-live="polite">Run the simulation to display a net worth chart.</p>
-    <div id="results"><p class="placeholder">Set your parameters and click <strong>Run Simulation</strong>.</p></div>
+    <div id="results"><p class="placeholder">Set your parameters and click <strong>Refresh</strong>.</p></div>
   </div>
 </main>
 <script type="module" src="/src/main.js"></script>

@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { PENSION_ACCOUNT_IDS } from '../src/pensionAccounts.js';
 import { STORAGE_KEY, STORAGE_SCHEMA_VERSION } from '../src/storage.js';
+import { FOLD_STORAGE_KEY, initFolding } from '../src/folding.js';
 
 const html = (await readFile(new URL('../index.html', import.meta.url), 'utf8'))
   .replace(/<script[^>]*src="\/src\/main\.js"[^>]*><\/script>/, '');
@@ -59,7 +60,7 @@ await import('../src/main.js');
 
 const section = phase => doc.querySelector(`[data-phase="${phase}"]`);
 const drawdownRows = phase => [...section(phase).querySelectorAll('.drawdown-row')].map(row => ({
-  anchor: row.querySelector('.anchor-select').value,
+  anchor: row.querySelector('.line-start').dataset.anchor || 'custom',
   year: row.querySelector('[id^="drawdown-year-"]').value,
   rate: row.querySelector('[id^="drawdown-rate-"]').value,
 }));
@@ -68,7 +69,7 @@ const status = () => doc.getElementById('save-status').textContent;
 test('sections are numbered in life-plan order with no tax section', () => {
   const titles = [...doc.querySelectorAll('.section-title')].map(el => el.textContent.trim());
   const numbered = titles.filter(title => /^\d/.test(title));
-  assert.deepEqual(numbered.slice(4), ['5 Pre-Pension', '6 One Pension', '7 Both Pensions', '8 Private pension']);
+  assert.deepEqual(numbered.slice(4), ['5 Pre-Pension', '6 One Pension', '7 Both Pensions']);
   assert.ok(!titles.includes('Tax'));
   assert.equal(doc.querySelectorAll('[id^="tax"]').length, 0);
 });
@@ -78,8 +79,9 @@ test('startup loads and runs the saved Default scenario, placing drawdown lines 
   assert.equal(doc.getElementById('form-errors').hidden, true);
   assert.ok(doc.querySelectorAll('#results tr').length > 0);
   assert.deepEqual(drawdownRows('pre'), [{ anchor: 'ukMove', year: '2040', rate: '5.0' }]);
-  assert.deepEqual(drawdownRows('one'), [{ anchor: 'statePension', year: '2041', rate: '3.0' }]);
-  assert.deepEqual(drawdownRows('both'), [{ anchor: 'custom', year: '2045', rate: '2.0' }]);
+  // The first line of each phase is pinned to the phase start.
+  assert.deepEqual(drawdownRows('one'), [{ anchor: 'onePension', year: '2041', rate: '3.0' }]);
+  assert.deepEqual(drawdownRows('both'), [{ anchor: 'bothPensions', year: '2043', rate: '2.0' }]);
   // Each phase also has its spending list (empty phases got a starter row on load).
   for (const phase of ['pre', 'one', 'both']) {
     assert.equal(section(phase).querySelectorAll(`#spending-${phase}-list .spending-row`).length, 1, phase);
@@ -88,7 +90,8 @@ test('startup loads and runs the saved Default scenario, placing drawdown lines 
 
 test('"+", delete and the empty-phase add button work within one phase', () => {
   section('both').querySelector('.drawdown-row .btn-add').click();
-  assert.deepEqual(drawdownRows('both').map(row => row.year), ['2045', '2046']);
+  assert.deepEqual(drawdownRows('both').map(row => row.anchor), ['bothPensions', 'custom']);
+  assert.deepEqual(drawdownRows('both').map(row => row.year), ['2043', '2044']);
 
   section('one').querySelector('.drawdown-row .btn-del').click();
   assert.deepEqual(drawdownRows('one'), []);
@@ -98,11 +101,6 @@ test('"+", delete and the empty-phase add button work within one phase', () => {
   assert.deepEqual(drawdownRows('one').map(row => row.anchor), ['onePension']);
 });
 
-test('"Find lowest" names the line by its phase', () => {
-  section('both').querySelector('.btn-optimise').click();
-  assert.match(status(), /Both Pensions drawdown line 1/);
-});
-
 test('saving writes the current schema with a phase on every drawdown line and no tax fields', () => {
   doc.getElementById('btn-save').click();
   const saved = JSON.parse(store.get(STORAGE_KEY));
@@ -110,4 +108,53 @@ test('saving writes the current schema with a phase on every drawdown line and n
   // Lines added to an empty phase go to the end of the list; order across phases doesn't matter.
   assert.deepEqual(saved.scenarios.Default.drawdowns.map(line => line.period).sort(), ['both', 'both', 'one', 'pre']);
   assert.deepEqual(Object.keys(saved.scenarios.Default.plainValues).filter(key => key.startsWith('tax')), []);
+});
+
+test('private pension inputs sit at the bottom of section 2', () => {
+  const moveSection = doc.querySelector('[data-fold="uk-move"]');
+  assert.ok(moveSection.querySelector('#pension'));
+  assert.ok(moveSection.querySelector('#pensionRate'));
+  assert.ok(moveSection.querySelector('.pension-accounts'));
+  assert.equal(moveSection.lastElementChild.className, 'pension-accounts');
+});
+
+test('the Refresh button sits next to Auto-refresh and runs the simulation', () => {
+  const run = doc.getElementById('btn-run');
+  assert.equal(run.textContent.trim(), 'Refresh');
+  assert.equal(run.previousElementSibling, doc.getElementById('auto-refresh').closest('label'));
+  doc.getElementById('results').replaceChildren();
+  run.click();
+  assert.ok(doc.querySelectorAll('#results tr').length > 0);
+  assert.equal(doc.querySelectorAll('.btn-optimise').length, 0);
+});
+
+test('phase lists have Expenditure and Drawdown headers and no anchor dropdowns', () => {
+  const heads = [...section('pre').querySelectorAll('.line-head .line-title')].map(el => el.textContent);
+  assert.deepEqual(heads, ['Expenditure', 'Drawdown']);
+  assert.match(section('pre').querySelector('.line-head span').textContent, /^ExpenditureStarts at$/);
+  assert.equal(doc.querySelectorAll('.anchor-select').length, 0);
+  // First row read-only, later rows editable.
+  const years = [...section('both').querySelectorAll('[id^="drawdown-year-"]')];
+  assert.deepEqual(years.map(el => el.disabled), [true, false]);
+});
+
+test('numbered sections fold and the state is remembered', () => {
+  const nl = doc.querySelector('[data-fold="nl"]');
+  const toggle = nl.querySelector('.fold-toggle');
+  assert.equal(doc.querySelectorAll('.fold-toggle').length, 7);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  nl.querySelector('.section-title').click();
+  assert.ok(nl.classList.contains('folded'));
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(JSON.parse(store.get(FOLD_STORAGE_KEY)), ['nl']);
+
+  // A new page load restores the folded state.
+  const fresh = doc.createElement('div');
+  fresh.innerHTML = '<div class="section" data-fold="nl"><div class="section-title">1 NL</div><div class="row"></div></div>';
+  initFolding(fresh);
+  assert.ok(fresh.querySelector('[data-fold="nl"]').classList.contains('folded'));
+
+  toggle.click();
+  assert.ok(!nl.classList.contains('folded'));
+  assert.deepEqual(JSON.parse(store.get(FOLD_STORAGE_KEY)), []);
 });
