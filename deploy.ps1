@@ -3,9 +3,13 @@
   Build, check and deploy RetirementPlanner to its S3 static website.
 
 .DESCRIPTION
-  Follows DEPLOYMENT.md: clean tree -> npm ci -> npm run check -> verify AWS
-  account, bucket and versioning -> dry-run sync -> confirm -> real sync ->
-  check the live page responds.
+  Follows DEPLOYMENT.md: npm ci -> npm run check -> commit any uncommitted
+  changes and push to origin -> verify AWS account, bucket and versioning ->
+  dry-run sync -> confirm -> real sync -> check the live page responds.
+
+  Uncommitted changes (including new untracked files not in .gitignore) are
+  committed only after the tests and build pass, so a failing tree is never
+  committed or deployed.
 
 .PARAMETER SkipInstall
   Skip `npm ci` and use the existing node_modules (e.g. while package-lock.json
@@ -17,15 +21,21 @@
 .PARAMETER Yes
   Do not ask for confirmation before the real sync.
 
+.PARAMETER Message
+  Commit message used when there are uncommitted changes. Defaults to
+  'Pre-deploy commit <date time>'.
+
 .EXAMPLE
   .\deploy.ps1
   .\deploy.ps1 -SkipInstall
   .\deploy.ps1 -DryRun
+  .\deploy.ps1 -Message 'Tweak chart colours'
 #>
 param(
   [switch]$SkipInstall,
   [switch]$DryRun,
-  [switch]$Yes
+  [switch]$Yes,
+  [string]$Message
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,11 +64,11 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
 Step 'Checking the working tree'
 $dirty = git status --porcelain
 if ($dirty) {
-  Write-Host $dirty
-  throw 'Working tree has uncommitted changes. Commit or stash them first.'
+  Write-Host 'Uncommitted changes (committed after the checks pass):'
+  Write-Host ($dirty -join "`n")
+} else {
+  Write-Host 'Working tree is clean.'
 }
-$commit = (git rev-parse --short HEAD).Trim()
-Write-Host "Deploying commit $commit"
 
 if ($SkipInstall) {
   Step 'Skipping npm ci (using existing node_modules)'
@@ -72,6 +82,24 @@ Invoke-Checked npm @('run', 'check')
 if (-not (Test-Path 'dist/index.html') -or -not (Test-Path 'dist/assets')) {
   throw 'dist/ is missing index.html or assets/.'
 }
+
+if (git status --porcelain) {
+  Step 'Committing uncommitted changes'
+  if (-not $Message) { $Message = "Pre-deploy commit $(Get-Date -Format 'yyyy-MM-dd HH:mm')" }
+  Invoke-Checked git @('add', '-A')
+  Invoke-Checked git @('commit', '-m', $Message)
+}
+
+$branch = (git rev-parse --abbrev-ref HEAD).Trim()
+# Push when ahead of origin, or when origin has no such branch yet.
+try { $ahead = (git rev-list --count "origin/$branch..HEAD" 2>$null) } catch { $ahead = $null }
+if ($LASTEXITCODE -ne 0 -or -not $ahead -or [int]$ahead -gt 0) {
+  Step "Pushing $branch to origin"
+  Invoke-Checked git @('push', 'origin', $branch)
+}
+
+$commit = (git rev-parse --short HEAD).Trim()
+Write-Host "Deploying commit $commit"
 
 Step 'Verifying AWS account, bucket and versioning'
 $account = (aws sts get-caller-identity --query Account --output text).Trim()
