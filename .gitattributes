@@ -1,0 +1,6 @@
+# Every text file uses LF in the repository and in the working tree, whatever
+# core.autocrlf says, so scripted edits see one line ending everywhere.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
