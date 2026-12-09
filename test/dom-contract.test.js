@@ -78,7 +78,9 @@ test('each state pension sits in the spending group it starts', () => {
   };
   assert.equal(group('spUser'), 1);
   assert.equal(group('spUser2'), 1);
-  assert.equal(group('spIncrease'), 1);
+  // No state-pension increase or borrowing-rate inputs, and no currency toggles.
+  assert.doesNotMatch(html, /id="(spIncrease|borrowRate)"/);
+  assert.doesNotMatch(html, /cur-toggle/);
   assert.equal(group('spSpouse'), 2);
   // Spending and drawdown lists are added to each phase by mountPhaseLists()
   // (covered by test/ui.test.js), so the page has no static list containers.

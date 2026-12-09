@@ -25,10 +25,10 @@ export function zeroTax() {
   };
 }
 
-/** Quarterly state-pension payment, uprated annually from its start value. */
-export function statePensionForQuarter(atStart, startDate, fq, annualIncrease) {
-  if (fq < startDate || atStart === 0) return 0;
-  return (atStart * Math.pow(1 + annualIncrease, fq - startDate)) / 4;
+/** Quarterly state-pension payment: a flat real amount from its start date. */
+export function statePensionForQuarter(annual, startDate, fq) {
+  if (fq < startDate || annual === 0) return 0;
+  return annual / 4;
 }
 
 /** Sum cloned one-off events occurring in a quarter, converting EUR to GBP. */
@@ -137,7 +137,6 @@ export function simulate(p, startFY) {
   // True quarterly equivalents of the annual rates, so that four quarters of
   // compounding reproduce exactly the annual rate that was entered.
   const qSavings = quarterlyRate(p.savingsRate);
-  const qBorrow = quarterlyRate(p.borrowRate != null ? p.borrowRate : p.savingsRate);
   const qPension = quarterlyRate(p.pensionRate);
   const qHouse = quarterlyRate(p.houseGrowth);
 
@@ -146,11 +145,6 @@ export function simulate(p, startFY) {
   // isolation, so a single personal allowance and one set of bands apply to the
   // year's actual income. `n` counts the quarters accumulated so far.
   let ty = null;
-
-  // State pension amounts compounded to their start dates
-  const spUserAtStart = p.spUser * Math.pow(1 + p.spIncrease, p.spUserFY - startFY);
-  const spUser2AtStart = p.spUser2 * Math.pow(1 + p.spIncrease, p.spUser2FY - startFY);
-  const spSpouseAtStart = p.spSpouse * Math.pow(1 + p.spIncrease, p.spSpouseFY - startFY);
 
   for (let fq = startFY; fq <= endFY + 0.001; fq += 0.25) {
     fq = Math.round(fq * 4) / 4; // avoid floating-point drift
@@ -175,15 +169,14 @@ export function simulate(p, startFY) {
     // State pensions — tracked separately so they can be attributed to the
     // correct taxpayer. spOwner = You (1) + You (2), spSpouse = Spouse.
     const spOwnerIncome =
-      statePensionForQuarter(spUserAtStart, p.spUserFY, fq, p.spIncrease) +
-      statePensionForQuarter(spUser2AtStart, p.spUser2FY, fq, p.spIncrease);
-    const spSpouseIncome = statePensionForQuarter(spSpouseAtStart, p.spSpouseFY, fq, p.spIncrease);
+      statePensionForQuarter(p.spUser, p.spUserFY, fq) +
+      statePensionForQuarter(p.spUser2, p.spUser2FY, fq);
+    const spSpouseIncome = statePensionForQuarter(p.spSpouse, p.spSpouseFY, fq);
     const statePensionIncome = spOwnerIncome + spSpouseIncome;
 
-    // Interest on the opening balance. A negative balance is borrowing, so it
-    // accrues at the (higher) borrowing rate rather than the savings rate —
-    // otherwise running out of money looks far cheaper than it is.
-    const savingsInterest = savingsBal * (savingsBal < 0 ? qBorrow : qSavings);
+    // Interest on the opening balance. A negative balance is charged nothing
+    // (borrowing is at 0%): plans are not meant to go overdrawn.
+    const savingsInterest = savingsBal > 0 ? savingsBal * qSavings : 0;
 
     // One-off events in this quarter
     const oneOff = eventsForQuarter(events, fq, p.eurGbp);

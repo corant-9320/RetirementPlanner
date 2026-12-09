@@ -40,7 +40,7 @@
         <div class="section-title">Today</div>
         <div class="row">
           <div class="field"><label>Current savings</label>
-            <div class="money-wrap"><input type="text" id="savings" value="100,000" /><div class="cur-toggle" data-id="savings"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="savings" value="100,000" /><span class="currency-static">£</span></div>
           </div>
           <div class="field"><label>EUR → GBP rate</label>
             <input class="plain" type="number" id="eurGbp" step="0.001" value="0.850" />
@@ -50,9 +50,7 @@
           <div class="field"><label>Savings return % (real)</label>
             <input class="plain" type="number" id="savingsRate" step="0.1" value="3.0" />
           </div>
-          <div class="field"><label>Borrowing rate % (real) <small class="label-note">if savings go negative</small></label>
-            <input class="plain" type="number" id="borrowRate" step="0.1" value="6.0" />
-          </div>
+          <div class="field"></div>
         </div>
       </div>
 
@@ -61,7 +59,7 @@
         <div class="section-title"><span class="stage">1</span> NL: working &amp; mortgage</div>
         <div class="row">
           <div class="field"><label>Net salary / yr</label>
-            <div class="money-wrap"><input type="text" id="salary" value="60,000" /><div class="cur-toggle" data-id="salary"><button class="active" data-cur="EUR">€</button><button data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="salary" value="60,000" /><span class="currency-static">€</span></div>
           </div>
           <div class="field"><label>Months still working</label>
             <input class="plain" type="number" id="monthsWork" step="1" value="120" />
@@ -69,7 +67,7 @@
         </div>
         <div class="row">
           <div class="field"><label>NL house value</label>
-            <div class="money-wrap"><input type="text" id="houseValue" value="400,000" /><div class="cur-toggle" data-id="houseValue"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="houseValue" value="400,000" /><span class="currency-static">€</span></div>
           </div>
           <div class="field"><label>House price growth % (real, NL and UK)</label>
             <input class="plain" type="number" id="houseGrowth" step="0.1" value="0.0" />
@@ -77,18 +75,18 @@
         </div>
         <div class="row3">
           <div class="field"><label>Mortgage remaining</label>
-            <div class="money-wrap"><input type="text" id="mortgageRem" value="150,000" /><div class="cur-toggle" data-id="mortgageRem"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="mortgageRem" value="150,000" /><span class="currency-static">€</span></div>
           </div>
           <div class="field"><label>Mortgage payments / yr</label>
-            <div class="money-wrap"><input type="text" id="mortgagePay" value="15,000" /><div class="cur-toggle" data-id="mortgagePay"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="mortgagePay" value="15,000" /><span class="currency-static">€</span></div>
           </div>
           <div class="field"><label>Capital repayment / yr</label>
-            <div class="money-wrap"><input type="text" id="mortgageCapital" value="10,000" /><div class="cur-toggle" data-id="mortgageCapital"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="mortgageCapital" value="10,000" /><span class="currency-static">€</span></div>
           </div>
         </div>
         <div class="row">
           <div class="field"><label>NL spending / yr <small class="label-note">excl. mortgage</small></label>
-            <div class="money-wrap"><input type="text" id="targetSpend" value="40,000" /><div class="cur-toggle" data-id="targetSpend"><button class="active" data-cur="EUR">€</button><button data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="targetSpend" value="40,000" /><span class="currency-static">€</span></div>
           </div>
           <div class="field"></div>
         </div>
@@ -133,7 +131,7 @@
             <input class="plain" type="number" id="rentMonths" step="3" min="0" value="12" />
           </div>
           <div class="field"><label>Monthly rent</label>
-            <div class="money-wrap"><input type="text" id="rentMonthly" value="0" /><div class="cur-toggle" data-id="rentMonthly"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="rentMonthly" value="0" /><span class="currency-static">£</span></div>
           </div>
         </div>
       </div>
@@ -143,7 +141,7 @@
         <div class="section-title"><span class="stage">4</span> UK: house purchase</div>
         <div class="row">
           <div class="field"><label>Purchase price</label>
-            <div class="money-wrap"><input type="text" id="housePurchasePrice" value="0" /><div class="cur-toggle" data-id="housePurchasePrice"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+            <div class="money-wrap"><input type="text" id="housePurchasePrice" value="0" /><span class="currency-static">£</span></div>
           </div>
           <div class="field"><label>Purchase date <small class="label-note">move + rental period</small></label>
             <output class="derived-value" id="derived-purchase-date"></output>
@@ -165,7 +163,7 @@
           <div class="sp-row" id="sp-row-user">
             <span class="sp-name">You (1)</span>
             <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
-              <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><div class="cur-toggle" data-id="spUser"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+              <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><span class="currency-static">£</span></div>
             </div>
             <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
               <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
@@ -174,18 +172,12 @@
           <div class="sp-row" id="sp-row-user2">
             <span class="sp-name">You (2)</span>
             <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
-              <div class="money-wrap"><input type="text" id="spUser2" value="0" /><div class="cur-toggle" data-id="spUser2"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+              <div class="money-wrap"><input type="text" id="spUser2" value="0" /><span class="currency-static">£</span></div>
             </div>
             <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
               <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
             </div>
           </div>
-        </div>
-        <div class="row sp-increase-row">
-          <div class="field"><label>Annual increase % (real)</label>
-            <input class="plain" type="number" id="spIncrease" step="0.1" value="2.0" />
-          </div>
-          <div class="field"></div>
         </div>
       </div>
 
@@ -196,7 +188,7 @@
           <div class="sp-row" id="sp-row-spouse">
             <span class="sp-name">Spouse</span>
             <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
-              <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><div class="cur-toggle" data-id="spSpouse"><button data-cur="EUR">€</button><button class="active" data-cur="GBP">£</button></div></div>
+              <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><span class="currency-static">£</span></div>
             </div>
             <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
               <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>

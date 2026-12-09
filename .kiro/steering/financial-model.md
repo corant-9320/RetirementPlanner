@@ -8,7 +8,7 @@ fileMatchPattern: 'src/{simulation,utils,annual,validation}.js'
 - Fractional years are quarter-aligned: `.0` Q1, `.25` Q2, `.5` Q3, `.75` Q4.
 - Rates are annual real decimal rates in the domain and use equivalent quarterly compounding.
 - Salary and target spend are annual amounts divided by four; the final working quarter is prorated.
-- Savings interest uses the opening balance; negative balances use the borrowing rate.
+- Savings interest uses the opening balance; negative balances accrue no interest (borrowing is fixed at 0%).
 - Property sale occurs once at the first quarter on/after its date, before growth that quarter, and transfers net equity including negative equity.
 - Purchase occurs once and rent runs after sale until purchase.
 - UK tax years run April–March. Liability is cumulative within each tax year and quarterly tax is the change from the prior cumulative position.

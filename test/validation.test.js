@@ -5,11 +5,11 @@ import { validateParams } from '../src/validation.js';
 function validParams() {
   return {
     eurGbp: 0.85, salary: 40000, monthsWork: 12, savings: 10000,
-    savingsRate: 0.03, borrowRate: 0.08, pension: 200000,
+    savingsRate: 0.03, pension: 200000,
     pensionRate: 0.04,
     drawdowns: [{ startFY: 2040, rate: 0.04 }, { startFY: 2040.5, rate: 0.06 }],
     spUser: 10000, spUserFY: 2035, spUser2: 0, spUser2FY: 2035.25,
-    spSpouse: 9000, spSpouseFY: 2036, spIncrease: 0.025,
+    spSpouse: 9000, spSpouseFY: 2036,
     houseValue: 300000, houseGrowth: 0.02, mortgageRem: 50000,
     mortgagePay: 12000, mortgageCapital: 10000, houseSaleFY: 2040,
     rentMonthly: 1500, housePurchaseFY: 2041, housePurchasePrice: 200000,

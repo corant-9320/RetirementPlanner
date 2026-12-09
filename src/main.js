@@ -11,14 +11,13 @@ import { loadColOrder } from './columns.js';
 import {
   readParams,
   attachMoneyFormatting,
-  initCurrencyToggles,
   initFormAccessibility,
   initPensionAccounts,
   updatePensionTotal,
   restoreForm,
   snapshotForm,
   readPlanDates,
-  getFieldCurrency,
+  nlSpendingInGbp,
 } from './form.js';
 import { renderEvents, eventControlId, renderRepeatingCosts, repeatControlId } from './events.js';
 import { renderDrawdowns, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
@@ -170,9 +169,8 @@ function validatedParams() {
 // ── Init money formatting on existing inputs ────
 document.querySelectorAll('.money-wrap input[type=text]').forEach(attachMoneyFormatting);
 
-// ── Init labels and currency toggles ─────────────
+// ── Init labels ──────────────────────────────────
 initFormAccessibility();
-initCurrencyToggles();
 initPensionAccounts();
 initFolding(formGridEl);
 
@@ -262,7 +260,7 @@ redoBtnEl.addEventListener('click', () => {
   if (!paramHistory.redo()) setStatus('Nothing to redo.', true);
 });
 
-// Any committed field change, quarter selection, or currency toggle is a step.
+// Any committed field change or quarter selection is a step.
 // (The drawdown lists sit inside #form-grid.)
 document.addEventListener('change', e => {
   if (e.target.closest('#form-grid')) {
@@ -274,13 +272,6 @@ document.addEventListener('change', e => {
 // Keep derived dates current while typing.
 formGridEl.addEventListener('input', refreshDerived);
 formGridEl.addEventListener('focusout', refreshDerived);
-document.addEventListener('click', e => {
-  if (e.target.closest('.cur-toggle button')) {
-    refreshDerived();
-    paramHistory.record();
-    scheduleAutoRefresh();
-  }
-});
 
 autoRefreshEl.addEventListener('change', () => {
   if (autoRefreshEl.checked) runSimulation();
@@ -370,11 +361,8 @@ function loadAndRun(name, { asBaseline = false } = {}) {
   restoreForm(saved, applyRestoredLists);
   // A loaded scenario may leave a spending group empty; start it with a row
   // that keeps the spending in force unchanged. (Not done for undo/redo.)
-  const nl = {
-    amount: document.getElementById('targetSpend')?.value ?? '',
-    currency: getFieldCurrency().targetSpend,
-  };
-  if (ensureSpendingStages(state.ukSpending, readPlanDates(), nl) > 0) renderLists();
+  // NL spending is entered in EUR; UK rows are GBP.
+  if (ensureSpendingStages(state.ukSpending, readPlanDates(), nlSpendingInGbp()) > 0) renderLists();
   saveNameEl.value = name;
   saveSelectEl.value = name;
   const ran = runSimulation();

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planDates, resolveLineStart, strictNumber, pensionPhaseDates, spendingPeriodForStart } from '../src/plan.js';
 import {
-  drawdownParams, spendingParams, movingCostParams, eventParams, cloneLists,
+  drawdownParams, spendingParams, movingCostParams, eventParams, cloneLists, toFixedCurrencies,
 } from '../src/form.js';
 import { addSpending, ensureSpendingStages, defaultSpendingLines } from '../src/spending.js';
 import { addDrawdown, defaultDrawdownLines } from '../src/drawdowns.js';
@@ -136,7 +136,7 @@ test('a new form has one spending row per pension phase, starting when the phase
 
 test('a row\'s + adds a row below it, a year later, with the same amount', () => {
   const lines = [
-    spendLine('both', 'bothPensions', { amount: '30,000', currency: 'EUR' }),
+    spendLine('both', 'bothPensions', { amount: '30,000' }),
     spendLine('both', 'custom', { year: '2060', amount: '20,000' }),
   ];
   let changes = 0;
@@ -144,7 +144,7 @@ test('a row\'s + adds a row below it, a year later, with the same amount', () =>
   assert.equal(changes, 1);
   assert.equal(lines.length, 3);
   assert.deepEqual(lines[1], {
-    period: 'both', anchor: 'custom', year: '2047', quarter: '0', amount: '30,000', currency: 'EUR',
+    period: 'both', anchor: 'custom', year: '2047', quarter: '0', amount: '30,000', currency: 'GBP',
   });
   assert.equal(lines[2].year, '2060');
 });
@@ -211,10 +211,10 @@ test('starter rows use NL spending when nothing earlier is in force, and skip un
 });
 
 test('adding to an empty phase starts where the phase starts', () => {
-  const lines = [spendLine('pre', 'ukMove', { amount: '35,000', currency: 'EUR' })];
+  const lines = [spendLine('pre', 'ukMove', { amount: '35,000' })];
   addSpending(lines, () => {}, spendDates, 'one', -1);
   assert.deepEqual(lines[1], {
-    period: 'one', anchor: 'onePension', year: '', quarter: '0', amount: '35,000', currency: 'EUR',
+    period: 'one', anchor: 'onePension', year: '', quarter: '0', amount: '35,000', currency: 'GBP',
   });
 
   // That quarter is already used by another row: take the next free one.
@@ -317,4 +317,33 @@ test('tax settings are fixed: two taxpayers with a 12,570 personal allowance, no
     'taxHigherRate', 'taxAddRate', 'pensionTaxFree', 'taxSavingsStartBand']) {
     assert.ok(!ids.includes(id), id);
   }
+});
+test('restoring converts values saved in the other currency to the fixed one', () => {
+  const fixed = toFixedCurrencies({
+    fieldCurrency: { salary: 'GBP', houseValue: 'GBP', savings: 'EUR', spUser: 'GBP' },
+    rawValues: { salary: '80,000', houseValue: '400,000', savings: '10,000', spUser: '11,500', targetSpend: '40,000' },
+    plainValues: { eurGbp: '0.8' },
+    events: [{ fractYear: 2030, amount: 1000, description: 'Gift', currency: 'EUR', kind: 'receipt' }],
+    repeatingCosts: [{ startFY: 2031, endFY: 2032, frequency: 'yearly', amount: 500, description: 'r', currency: 'EUR' }],
+    ukSpending: [
+      { period: 'pre', anchor: 'ukMove', year: '', quarter: '0', amount: '30,000', currency: 'EUR' },
+      { period: 'one', anchor: 'onePension', year: '', quarter: '0', amount: '20,000', currency: 'GBP' },
+    ],
+    ukMoveCosts: [{ description: 'Van', amount: 2000, currency: 'EUR' }],
+    purchaseMoveCosts: [{ description: 'x', amount: 300, currency: 'GBP' }],
+  });
+  // Section 1 is EUR: GBP-entered NL values are divided by the rate.
+  assert.equal(fixed.rawValues.salary, '100,000');
+  assert.equal(fixed.rawValues.houseValue, '500,000');
+  // targetSpend has no saved currency; the old toggle default was EUR, so it is unchanged.
+  assert.equal(fixed.rawValues.targetSpend, '40,000');
+  // Everything else is GBP.
+  assert.equal(fixed.rawValues.savings, '8,000');
+  assert.equal(fixed.rawValues.spUser, '11,500');
+  assert.equal(fixed.fieldCurrency.salary, 'EUR');
+  assert.equal(fixed.fieldCurrency.savings, 'GBP');
+  assert.deepEqual([fixed.events[0].amount, fixed.events[0].currency], [800, 'GBP']);
+  assert.equal(fixed.repeatingCosts[0].amount, 400);
+  assert.deepEqual(fixed.ukSpending.map(line => [line.amount, line.currency]), [['24,000', 'GBP'], ['20,000', 'GBP']]);
+  assert.deepEqual([fixed.ukMoveCosts[0].amount, fixed.purchaseMoveCosts[0].amount], [1600, 300]);
 });

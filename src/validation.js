@@ -5,7 +5,7 @@ import { DEFAULT_END_FY } from './constants.js';
 const REQUIRED_NUMBERS = [
   'eurGbp', 'salary', 'monthsWork', 'savings', 'savingsRate', 'pension',
   'pensionRate', 'spUser', 'spUserFY',
-  'spUser2', 'spUser2FY', 'spSpouse', 'spSpouseFY', 'spIncrease',
+  'spUser2', 'spUser2FY', 'spSpouse', 'spSpouseFY',
   'houseValue', 'houseGrowth', 'mortgageRem', 'mortgagePay',
   'mortgageCapital', 'houseSaleFY', 'rentMonthly', 'housePurchaseFY',
   'housePurchasePrice', 'targetSpend', 'taxPayers', 'pensionTaxFree',
@@ -15,7 +15,7 @@ const NONNEGATIVE_MONEY = [
   'mortgageRem', 'mortgagePay', 'mortgageCapital', 'rentMonthly',
   'housePurchasePrice', 'targetSpend',
 ];
-const RETURN_RATES = ['savingsRate', 'borrowRate', 'pensionRate', 'spIncrease', 'houseGrowth'];
+const RETURN_RATES = ['savingsRate', 'pensionRate', 'houseGrowth'];
 const QUARTER_DATES = [
   'spUserFY', 'spUser2FY', 'spSpouseFY',
   'houseSaleFY', 'housePurchaseFY', 'endFY',
@@ -51,9 +51,7 @@ export function validateParams(params, { startFY } = {}) {
   for (const field of REQUIRED_NUMBERS) {
     if (!isFiniteNumber(params[field])) add(field, 'must be a finite number');
   }
-  for (const field of ['borrowRate', 'endFY']) {
-    if (params[field] != null && !isFiniteNumber(params[field])) add(field, 'must be a finite number');
-  }
+  if (params.endFY != null && !isFiniteNumber(params.endFY)) add('endFY', 'must be a finite number');
 
   if (isFiniteNumber(params.eurGbp) && params.eurGbp <= 0) add('eurGbp', 'must be greater than zero');
   if (isFiniteNumber(params.monthsWork) && params.monthsWork < 0) add('monthsWork', 'must be nonnegative');

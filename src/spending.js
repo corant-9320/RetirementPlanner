@@ -58,10 +58,8 @@ export function renderSpending(listEl, lines, { period, onChanged, onAdd, getDat
       id: spendingControlId(i, 'amount'),
       label: `${name} amount per year`,
       value: String(line.amount).replace(/,/g, ''),
-      currency: line.currency,
       nonNegative: true,
       onAmount: value => { line.amount = Number.isFinite(value) ? formatMoney(value) : ''; },
-      onCurrency: cur => { line.currency = cur; },
     }),
   });
 }
@@ -117,7 +115,7 @@ export function addSpending(lines, onChanged, dates, period = 'pre', afterIndex 
     afterIndex,
     dates,
     anchors: SPENDING_PERIOD_ANCHORS,
-    copyValues: source => ({ amount: source?.amount ?? '40,000', currency: source?.currency ?? 'GBP' }),
+    copyValues: source => ({ amount: source?.amount ?? '40,000', currency: 'GBP' }),
   });
   onChanged();
 }

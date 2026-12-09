@@ -60,10 +60,8 @@ export function renderEvents(listEl, events, kind, onChanged, { emptyId } = {}) 
       id: eventControlId(i, 'amount'),
       label: `Ad hoc ${name.toLowerCase()} amount`,
       value: ev.amount,
-      currency: ev.currency,
       nonNegative: true,
       onAmount: value => { ev.amount = value; },
-      onCurrency: cur => { ev.currency = cur; },
     });
 
     const del = buildDelete(`Delete ad hoc ${name.toLowerCase()}${ev.description ? `: ${ev.description}` : ''}`, () => {
@@ -187,10 +185,8 @@ export function renderRepeatingCosts(listEl, costs, onChanged, { emptyId } = {})
       id: repeatControlId(i, 'amount'),
       label: `Ad hoc ${lower} amount each time`,
       value: cost.amount,
-      currency: cost.currency,
       nonNegative: true,
       onAmount: value => { cost.amount = value; },
-      onCurrency: cur => { cost.currency = cur; },
     });
     amount.classList.add('repeat-amount');
 

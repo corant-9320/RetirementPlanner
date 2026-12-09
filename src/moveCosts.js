@@ -34,10 +34,8 @@ export function renderMoveCosts(listEl, costs, { list, label, onChanged, emptyId
       id: moveCostControlId(list, i, 'amount'),
       label: `${label} ${n} amount`,
       value: cost.amount,
-      currency: cost.currency,
       nonNegative: true,
       onAmount: value => { cost.amount = value; },
-      onCurrency: cur => { cost.currency = cur; },
     });
     const del = buildDelete(`Delete ${label.toLowerCase()} ${n}`, () => {
       costs.splice(i, 1);

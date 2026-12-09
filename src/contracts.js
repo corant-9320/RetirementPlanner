@@ -29,7 +29,6 @@
  * @property {number} monthsWork
  * @property {number} savings
  * @property {number} savingsRate
- * @property {number} [borrowRate]
  * @property {number} pension
  * @property {number} pensionRate
  * @property {DrawdownLine[]} drawdowns - Rate schedule; each line applies from its start until the next line starts. No drawdown before the earliest line.
@@ -39,7 +38,6 @@
  * @property {number} spUser2FY
  * @property {number} spSpouse
  * @property {number} spSpouseFY
- * @property {number} spIncrease
  * @property {number} houseValue
  * @property {number} houseGrowth
  * @property {number} mortgageRem

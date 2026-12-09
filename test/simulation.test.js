@@ -9,8 +9,8 @@ import { aggregateAnnual } from '../src/annual.js';
 function params(overrides = {}) {
   return {
     eurGbp: 0.8, salary: 0, monthsWork: 0, savings: 0, savingsRate: 0,
-    borrowRate: 0, pension: 0, pensionRate: 0, drawdowns: [], spUser: 0, spUserFY: 2100, spUser2: 0,
-    spUser2FY: 2100, spSpouse: 0, spSpouseFY: 2100, spIncrease: 0,
+    pension: 0, pensionRate: 0, drawdowns: [], spUser: 0, spUserFY: 2100, spUser2: 0,
+    spUser2FY: 2100, spSpouse: 0, spSpouseFY: 2100,
     houseValue: 0, houseGrowth: 0, mortgageRem: 0, mortgagePay: 0,
     mortgageCapital: 0, houseSaleFY: 2100, rentMonthly: 0,
     housePurchaseFY: 2100, housePurchasePrice: 0, targetSpend: 0,
@@ -102,12 +102,23 @@ test('pension drawdown is taxed cumulatively in its starting quarter', () => {
 });
 
 test('state pension and UK tax-year helpers respect quarter boundaries', () => {
-  assert.equal(statePensionForQuarter(12000, 2026.25, 2026, 0.03), 0);
-  assert.equal(statePensionForQuarter(12000, 2026.25, 2026.25, 0.03), 3000);
-  close(statePensionForQuarter(12000, 2026.25, 2027.25, 0.03), 3090);
+  assert.equal(statePensionForQuarter(12000, 2026.25, 2026), 0);
+  assert.equal(statePensionForQuarter(12000, 2026.25, 2026.25), 3000);
+  assert.equal(statePensionForQuarter(12000, 2026.25, 2040.25), 3000);
   assert.equal(taxYearForQuarter(2026), 2025);
   assert.equal(taxYearForQuarter(2026.25), 2026);
   assert.equal(taxYearForQuarter(2026.75), 2026);
+});
+
+test('a negative savings balance accrues no interest (0% borrowing)', () => {
+  const results = simulate(params({ savings: -10000, savingsRate: 0.05 }), 2026);
+  assert.ok(results.every(result => result.savingsInterest === 0));
+  close(results.at(-1).savingsEnd, -10000);
+});
+
+test('state pensions stay flat in real terms', () => {
+  const results = simulate(params({ spUser: 12000, spUserFY: 2026, endFY: 2030.75 }), 2026);
+  assert.ok(results.every(result => result.statePensionIncome === 3000));
 });
 
 test('drawdown lines apply from their start until the next line, in date order', () => {

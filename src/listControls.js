@@ -98,11 +98,11 @@ export function buildDate(fractYear, { ids, label, onChange }) {
 }
 
 /**
- * Money input with a £/€ toggle. The amount is reported on blur as a number
+ * GBP money input (list amounts are always GBP). The amount is reported on blur as a number
  * (NaN when blank). With nonNegative, a typed minus sign is dropped: the entry's
  * kind, not its sign, says whether it is a cost.
  */
-export function buildMoney({ id, label, value, currency, nonNegative = false, onAmount, onCurrency }) {
+export function buildMoney({ id, label, value, nonNegative = false, onAmount }) {
   const wrap = document.createElement('div');
   wrap.className = 'money-wrap';
   const input = document.createElement('input');
@@ -124,33 +124,10 @@ export function buildMoney({ id, label, value, currency, nonNegative = false, on
   input.addEventListener('change', commit);
   input.addEventListener('blur', commit);
 
-  const toggle = document.createElement('div');
-  toggle.className = 'cur-toggle';
-  toggle.setAttribute('role', 'group');
-  toggle.setAttribute('aria-label', `Currency for ${label}`);
-  let selected = currency;
-  const updatePressed = () => {
-    toggle.querySelectorAll('button').forEach(button => {
-      const on = button.dataset.cur === selected;
-      button.classList.toggle('active', on);
-      button.setAttribute('aria-pressed', String(on));
-    });
-  };
-  ['EUR', 'GBP'].forEach(cur => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = cur === 'GBP' ? '\u00A3' : '\u20AC';
-    button.dataset.cur = cur;
-    button.setAttribute('aria-label', `Use ${cur} for ${label}`);
-    button.addEventListener('click', () => {
-      selected = cur;
-      onCurrency(cur);
-      updatePressed();
-    });
-    toggle.appendChild(button);
-  });
-  updatePressed();
-  wrap.append(input, toggle);
+  const symbol = document.createElement('span');
+  symbol.className = 'currency-static';
+  symbol.textContent = '\u00A3';
+  wrap.append(input, symbol);
   return wrap;
 }
 

@@ -1,5 +1,5 @@
 /**
- * Form interaction layer: money formatting, currency toggles, reading params from DOM.
+ * Form interaction layer: money formatting, fixed field currencies, reading params from DOM.
  */
 
 import { formatMoney, currentFractYear } from './utils.js';
@@ -8,18 +8,22 @@ import { strictNumber, planDates, resolveLineStart, SPENDING_PERIODS } from './p
 import { REPEAT_FREQUENCY_KEYS, DEFAULT_REPEAT_FREQUENCY, everyQuartersFor } from './repeating.js';
 import { TAX_PAYERS, PENSION_TAX_FREE, TAX_BANDS } from './constants.js';
 
-// ── Currency state ──────────────────────────────
-const fieldCurrency = {};
+// ── Fixed currencies ────────────────────────────
+// Section 1 (NL) money fields are entered in EUR; every other money field and
+// every list amount is GBP. There are no currency toggles. Snapshots still
+// carry each value's currency, so a save made when a value could be entered
+// in the other currency is converted when it is restored.
+export const EUR_FIELDS = Object.freeze([
+  'salary', 'houseValue', 'mortgageRem', 'mortgagePay', 'mortgageCapital', 'targetSpend',
+]);
 
-/** Get the current field→currency map (for save/restore). */
-export function getFieldCurrency() {
-  return Object.assign({}, fieldCurrency);
+/** Currency a money field is entered in. */
+export function fieldCurrencyOf(id) {
+  return EUR_FIELDS.includes(id) ? 'EUR' : 'GBP';
 }
 
-/** Set a field's currency (for restore). */
-export function setFieldCurrency(id, cur) {
-  fieldCurrency[id] = cur;
-}
+// Currencies the old toggles started with, for snapshots that omit a field.
+const LEGACY_DEFAULT_EUR = ['salary', 'targetSpend'];
 
 // ── Money input formatting ──────────────────────
 export function attachMoneyFormatting(input) {
@@ -37,21 +41,7 @@ export function attachMoneyFormatting(input) {
   });
 }
 
-function toggleLabel(toggle, currency) {
-  const input = document.getElementById(toggle.dataset.id);
-  const fieldLabel = input?.closest('.field')?.querySelector('label')?.textContent.trim() || toggle.dataset.id || 'amount';
-  return `Use ${currency} for ${fieldLabel}`;
-}
-
-function updateToggleState(toggle, selectedCurrency) {
-  toggle.querySelectorAll('button').forEach(btn => {
-    const selected = btn.dataset.cur === selectedCurrency;
-    btn.classList.toggle('active', selected);
-    btn.setAttribute('aria-pressed', String(selected));
-  });
-}
-
-// ── Initialise labels and currency toggles ──────
+// ── Initialise labels ───────────────────────────
 export function initFormAccessibility() {
   let generatedId = 0;
   document.querySelectorAll('.field > label').forEach(label => {
@@ -68,23 +58,6 @@ export function initFormAccessibility() {
   });
 }
 
-export function initCurrencyToggles() {
-  document.querySelectorAll('.cur-toggle').forEach(toggle => {
-    const id = toggle.dataset.id;
-    const active = toggle.querySelector('button.active');
-    fieldCurrency[id] = active ? active.dataset.cur : 'GBP';
-    toggle.setAttribute('role', 'group');
-    toggle.querySelectorAll('button').forEach(btn => {
-      btn.type = 'button';
-      btn.setAttribute('aria-label', toggleLabel(toggle, btn.dataset.cur));
-      btn.addEventListener('click', () => {
-        fieldCurrency[id] = btn.dataset.cur;
-        updateToggleState(toggle, btn.dataset.cur);
-      });
-    });
-    updateToggleState(toggle, fieldCurrency[id]);
-  });
-}
 
 // ── DOM readers ─────────────────────────────────
 
@@ -98,7 +71,12 @@ function eurGbpRate() {
 
 function readMoney(id) {
   const raw = strictMoney(document.getElementById(id)?.value ?? '');
-  return fieldCurrency[id] === 'EUR' ? raw * eurGbpRate() : raw;
+  return fieldCurrencyOf(id) === 'EUR' ? raw * eurGbpRate() : raw;
+}
+/** NL spending as entered, converted to a GBP amount for a UK spending row. */
+export function nlSpendingInGbp() {
+  const gbp = readMoney('targetSpend');
+  return { amount: Number.isFinite(gbp) ? formatMoney(gbp) : '', currency: 'GBP' };
 }
 
 function readMoneyOrZero(id) {
@@ -163,8 +141,8 @@ export const FIELD_SCHEMA = Object.freeze([
     'rentMonthly', 'housePurchasePrice', 'targetSpend',
   ].map(id => ({ id, kind: 'money' })),
   ...[
-    'eurGbp', 'monthsWork', 'savingsRate', 'borrowRate', 'pensionRate',
-    'spIncrease', 'houseGrowth', 'spUserYear', 'spUser2Year', 'spSpouseYear',
+    'eurGbp', 'monthsWork', 'savingsRate', 'pensionRate',
+    'houseGrowth', 'spUserYear', 'spUser2Year', 'spSpouseYear',
     'houseSaleYear', 'rentMonths',
   ].map(id => ({ id, kind: 'plain' })),
   ...[
@@ -315,7 +293,7 @@ function fieldValues(ids) {
  */
 export function snapshotForm(lists) {
   return {
-    fieldCurrency: Object.assign({}, fieldCurrency),
+    fieldCurrency: Object.fromEntries(MONEY_FIELDS.map(id => [id, fieldCurrencyOf(id)])),
     rawValues: fieldValues(MONEY_FIELDS),
     plainValues: fieldValues(PLAIN_FIELDS),
     selectValues: fieldValues(SELECT_FIELDS),
@@ -336,7 +314,6 @@ export function readParams(lists) {
     monthsWork: readPlain('monthsWork'),
     savings: readMoney('savings'),
     savingsRate: readPlain('savingsRate') / 100,
-    borrowRate: readPlain('borrowRate') / 100,
     pension: PENSION_ACCOUNT_IDS.reduce((sum, id) => sum + readMoneyOrZero(id), 0),
     pensionRate: readPlain('pensionRate') / 100,
     drawdowns: drawdownParams(lists.drawdowns, dates),
@@ -346,7 +323,6 @@ export function readParams(lists) {
     spUser2FY: readYQ('spUser2Year', 'spUser2Q'),
     spSpouse: readMoney('spSpouse'),
     spSpouseFY: readYQ('spSpouseYear', 'spSpouseQ'),
-    spIncrease: readPlain('spIncrease') / 100,
     houseValue: readMoney('houseValue'),
     houseGrowth: readPlain('houseGrowth') / 100,
     mortgageRem: readMoney('mortgageRem'),
@@ -365,6 +341,49 @@ export function readParams(lists) {
     taxBands: { ...TAX_BANDS },
     events: eventParams(lists.events),
     repeatingCosts: repeatingCostParams(lists.repeatingCosts),
+  };
+}
+
+/** Convert an amount between GBP and EUR (unchanged when the rate is unusable). */
+function convertAmount(amount, from, to, eurGbp) {
+  if (from === to || !Number.isFinite(amount) || !(eurGbp > 0)) return amount;
+  return Math.round(from === 'EUR' ? amount * eurGbp : amount / eurGbp);
+}
+
+/**
+ * Pure: a copy of a snapshot with every money value in its fixed currency
+ * (section 1 fields in EUR, all other fields and list amounts in GBP). Values
+ * saved in the other currency are converted at the snapshot's EUR→GBP rate.
+ */
+export function toFixedCurrencies(snapshot) {
+  const eurGbp = strictNumber(snapshot?.plainValues?.eurGbp);
+  const savedCurrency = snapshot?.fieldCurrency || {};
+  const rawValues = {};
+  Object.entries(snapshot?.rawValues || {}).forEach(([id, val]) => {
+    const from = savedCurrency[id] ?? (LEGACY_DEFAULT_EUR.includes(id) ? 'EUR' : 'GBP');
+    const to = fieldCurrencyOf(id);
+    const amount = strictMoney(val);
+    rawValues[id] = from === to || !Number.isFinite(amount) || !(eurGbp > 0)
+      ? val
+      : formatMoney(convertAmount(amount, from, to, eurGbp));
+  });
+  const lists = cloneLists(snapshot);
+  const toGbpEntry = entry => ({ ...entry, amount: convertAmount(entry.amount, entry.currency, 'GBP', eurGbp), currency: 'GBP' });
+  const toGbpLine = line => {
+    const amount = strictMoney(line.amount);
+    const keep = line.currency === 'GBP' || !Number.isFinite(amount) || !(eurGbp > 0);
+    return { ...line, amount: keep ? line.amount : formatMoney(convertAmount(amount, line.currency, 'GBP', eurGbp)), currency: 'GBP' };
+  };
+  return {
+    ...snapshot,
+    fieldCurrency: Object.fromEntries(Object.keys(rawValues).map(id => [id, fieldCurrencyOf(id)])),
+    rawValues,
+    events: lists.events.map(toGbpEntry),
+    repeatingCosts: lists.repeatingCosts.map(toGbpEntry),
+    drawdowns: lists.drawdowns,
+    ukSpending: lists.ukSpending.map(toGbpLine),
+    ukMoveCosts: lists.ukMoveCosts.map(toGbpEntry),
+    purchaseMoveCosts: lists.purchaseMoveCosts.map(toGbpEntry),
   };
 }
 
@@ -393,18 +412,14 @@ export function restoreForm(saved, onListsRestored) {
     }
   });
 
-  // Money values + currency toggles
-  Object.entries(snapshot.rawValues || {}).forEach(([id, val]) => {
+  // Money values, converted to each field's fixed currency
+  const fixed = toFixedCurrencies(snapshot);
+  Object.entries(fixed.rawValues).forEach(([id, val]) => {
     const el = document.getElementById(id);
     if (el) el.value = val;
   });
-  Object.entries(snapshot.fieldCurrency || {}).forEach(([id, cur]) => {
-    fieldCurrency[id] = cur;
-    const toggle = document.querySelector(`.cur-toggle[data-id="${id}"]`);
-    if (toggle) updateToggleState(toggle, cur);
-  });
 
-  const lists = cloneLists(snapshot);
+  const lists = cloneLists(fixed);
   lists.events = lists.events.map(event => ({
     ...event,
     fractYear: event.fractYear ?? currentFractYear(),

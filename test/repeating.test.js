@@ -14,8 +14,8 @@ const line = (overrides = {}) => ({
 function params(overrides = {}) {
   return {
     eurGbp: 0.8, salary: 0, monthsWork: 0, savings: 0, savingsRate: 0,
-    borrowRate: 0, pension: 0, pensionRate: 0, drawdowns: [], spUser: 0, spUserFY: 2100, spUser2: 0,
-    spUser2FY: 2100, spSpouse: 0, spSpouseFY: 2100, spIncrease: 0,
+    pension: 0, pensionRate: 0, drawdowns: [], spUser: 0, spUserFY: 2100, spUser2: 0,
+    spUser2FY: 2100, spSpouse: 0, spSpouseFY: 2100,
     houseValue: 0, houseGrowth: 0, mortgageRem: 0, mortgagePay: 0,
     mortgageCapital: 0, houseSaleFY: 2100, rentMonthly: 0,
     housePurchaseFY: 2100, housePurchasePrice: 0, targetSpend: 0,
