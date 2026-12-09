@@ -10,7 +10,7 @@
  */
 
 import { currentFractYear } from './utils.js';
-import { buildDate, buildMoney, buildDelete } from './listControls.js';
+import { buildDate, buildMoney, buildAdd, buildEmptyAdd, buildDelete } from './listControls.js';
 
 export function eventControlId(index, part) {
   return `event-${part}-${index}`;
@@ -24,8 +24,12 @@ const KIND_LABEL = { cost: 'Cost', receipt: 'Receipt' };
  * @param {Array} events - Mutable array holding entries of both kinds
  * @param {'cost'|'receipt'} kind - Which entries this list shows
  * @param {Function} onChanged - Called after entries are added or removed
+ * @param {{emptyId?:string}} [options] - Id of the add button shown when the list is empty
+ *
+ * Every row ends with a "+" that adds an entry directly below it; an empty
+ * list shows a single add button instead.
  */
-export function renderEvents(listEl, events, kind, onChanged) {
+export function renderEvents(listEl, events, kind, onChanged, { emptyId } = {}) {
   listEl.replaceChildren();
   let n = 0;
 
@@ -66,13 +70,29 @@ export function renderEvents(listEl, events, kind, onChanged) {
       onChanged();
     });
 
-    row.append(date, desc, amount, del);
+    const add = buildAdd(`Add an ad hoc ${kind} after ${name.toLowerCase()}`, () => addEvent(events, kind, onChanged, i));
+
+    row.append(date, desc, amount, del, add);
     listEl.appendChild(row);
   });
+
+  if (n === 0) {
+    listEl.appendChild(buildEmptyAdd({
+      id: emptyId,
+      text: `Add ${kind}`,
+      label: `Add ad hoc ${kind}`,
+      onClick: () => addEvent(events, kind, onChanged),
+    }));
+  }
 }
 
-/** Add a new blank entry of the given kind dated this quarter and trigger re-render. */
-export function addEvent(events, kind, onChanged) {
-  events.push({ fractYear: currentFractYear(), amount: 0, description: '', currency: 'GBP', kind });
+/**
+ * Add a new blank entry of the given kind dated this quarter and trigger
+ * re-render. With afterIndex it is inserted directly after that entry.
+ */
+export function addEvent(events, kind, onChanged, afterIndex = -1) {
+  const entry = { fractYear: currentFractYear(), amount: 0, description: '', currency: 'GBP', kind };
+  if (afterIndex >= 0 && afterIndex < events.length) events.splice(afterIndex + 1, 0, entry);
+  else events.push(entry);
   onChanged();
 }

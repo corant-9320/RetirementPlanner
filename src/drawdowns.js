@@ -8,7 +8,7 @@
  * before the UK move (validated), so nothing is drawn while in NL.
  */
 
-import { buildLineStart, buildDelete } from './listControls.js';
+import { buildLineStart, buildAdd, buildEmptyAdd, buildDelete } from './listControls.js';
 import { resolveLineStart } from './plan.js';
 
 export const DRAWDOWN_ANCHORS = Object.freeze(['ukMove', 'statePension', 'custom']);
@@ -34,8 +34,12 @@ export function drawdownControlId(index, part) {
  * @param {Function} handlers.onChanged - Called after a line is added or removed
  * @param {Function} handlers.onOptimise - Called with a line index for "Find lowest"
  * @param {Function} handlers.getDates - Returns the current plan dates
+ * @param {string} [handlers.emptyId] - Id of the add button shown when the list is empty
+ *
+ * Every row ends with a "+" that adds a line below it; an empty list shows a
+ * single add button instead.
  */
-export function renderDrawdowns(listEl, lines, { onChanged, onOptimise, getDates }) {
+export function renderDrawdowns(listEl, lines, { onChanged, onOptimise, getDates, emptyId }) {
   listEl.replaceChildren();
 
   lines.forEach((line, i) => {
@@ -81,29 +85,52 @@ export function renderDrawdowns(listEl, lines, { onChanged, onOptimise, getDates
       onChanged();
     });
 
-    row.append(start, rateWrap, del);
+    const add = buildAdd(`Add a drawdown line after drawdown line ${n}`, () => addDrawdown(lines, onChanged, getDates(), i));
+    row.append(start, rateWrap, del, add);
     listEl.appendChild(row);
   });
+
+  if (lines.length === 0) {
+    listEl.appendChild(buildEmptyAdd({
+      id: emptyId,
+      text: 'Add drawdown line',
+      onClick: () => addDrawdown(lines, onChanged, getDates()),
+    }));
+  }
 }
 
 /**
- * Append a dated line a year after the latest existing start (same quarter
- * and rate), or the default UK-move line when the list is empty.
+ * Add a dated line a year after a given line (inserted directly below it), or
+ * after the latest existing start when no line is given, with the same quarter
+ * and rate. Quarters already taken by another line are skipped. An empty list
+ * gets the default UK-move line.
+ * @param {number} [afterIndex] - Index of the row whose "+" was used
  */
-export function addDrawdown(lines, onChanged, dates) {
+export function addDrawdown(lines, onChanged, dates, afterIndex = -1) {
   const dated = lines
     .map(line => ({ line, fy: resolveLineStart(line, dates) }))
     .filter(entry => Number.isFinite(entry.fy));
-  if (dated.length === 0) {
-    lines.push(defaultDrawdownLines()[0]);
+  const follows = afterIndex >= 0 && afterIndex < lines.length;
+  const ownStart = follows ? resolveLineStart(lines[afterIndex], dates) : NaN;
+  let source = null;
+  if (follows && Number.isFinite(ownStart)) {
+    source = { line: lines[afterIndex], fy: ownStart };
+  } else if (dated.length > 0) {
+    source = dated.reduce((a, b) => (b.fy > a.fy ? b : a));
+  }
+  const insertAt = follows ? afterIndex + 1 : lines.length;
+  if (!source) {
+    lines.splice(insertAt, 0, defaultDrawdownLines()[0]);
   } else {
-    const latest = dated.reduce((a, b) => (b.fy > a.fy ? b : a));
-    const year = Math.floor(latest.fy);
-    lines.push({
+    const taken = new Set(dated.map(entry => Math.round(entry.fy * 4)));
+    let fy = source.fy + 1;
+    while (taken.has(Math.round(fy * 4))) fy += 0.25;
+    const year = Math.floor(fy);
+    lines.splice(insertAt, 0, {
       anchor: 'custom',
-      year: String(year + 1),
-      quarter: String(Math.round((latest.fy - year) * 4) / 4),
-      rate: latest.line.rate,
+      year: String(year),
+      quarter: String(Math.round((fy - year) * 4) / 4),
+      rate: source.line.rate,
     });
   }
   onChanged();

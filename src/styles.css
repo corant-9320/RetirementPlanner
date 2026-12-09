@@ -93,9 +93,9 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .pension-account-row input:focus { outline: none; border-color: #1a6eb5; background: #fff; box-shadow: 0 0 0 2px rgba(26,110,181,.12); }
 
 /* ── One-off events ── */
-.event-row { display: grid; grid-template-columns: 112px 1fr 112px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.event-row { display: grid; grid-template-columns: 112px 1fr 112px 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 /* ── Drawdown lines ── */
-.drawdown-row, .spending-row, .line-head { display: grid; grid-template-columns: 1.3fr 1fr 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.drawdown-row, .spending-row, .line-head { display: grid; grid-template-columns: 1.3fr 1fr 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 .spending-row, .spending-line-head { grid-template-columns: 1.3fr 1fr 24px 24px; }
 .line-head { font-size: 10px; color: #666; margin-top: 4px; }
 .line-start { display: flex; gap: 4px; min-width: 0; }
@@ -103,7 +103,7 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 .line-start .anchor-select { flex: 0 0 92px; }
 .line-start .yq-wrap { flex: 1; min-width: 0; }
 .yq-wrap input:disabled, .yq-wrap select:disabled { background: #f0f2f5; color: #555; cursor: default; }
-.cost-row { display: grid; grid-template-columns: 1fr 130px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.cost-row { display: grid; grid-template-columns: 1fr 130px 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 /* ── Life-plan stages and derived values ── */
 .stage { display: inline-block; min-width: 14px; padding: 0 3px; margin-right: 3px; border-radius: 7px; background: #1a6eb5; color: #fff; text-align: center; letter-spacing: 0; }
 .label-note { font-weight: 400; font-size: 9px; color: #888; }
@@ -193,12 +193,13 @@ th.year-heading { text-align: left; }
   .sp-label { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
   .event-row { grid-template-columns: 1fr 28px; gap: 6px; padding: 8px 0; border-bottom: 1px solid #eee; }
   .event-row .yq-wrap, .event-row > input, .event-row .money-wrap { grid-column: 1; }
-  .event-row .btn-del { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
+  .event-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+  .event-row .btn-add { grid-column: 2; grid-row: 3; align-self: stretch; }
   .drawdown-row, .spending-row { grid-template-columns: 1fr 28px; }
-  .drawdown-row > :not(.btn-del), .spending-row > :not(.btn-del):not(.btn-add) { grid-column: 1; }
-  .drawdown-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+  .drawdown-row > :not(.btn-del):not(.btn-add), .spending-row > :not(.btn-del):not(.btn-add) { grid-column: 1; }
+  .drawdown-row .btn-del { grid-column: 2; grid-row: 1; align-self: stretch; }
   .spending-row .btn-del { grid-column: 2; grid-row: 1; align-self: stretch; }
-  .spending-row .btn-add { grid-column: 2; grid-row: 2; align-self: stretch; }
+  .drawdown-row .btn-add, .spending-row .btn-add { grid-column: 2; grid-row: 2; align-self: stretch; }
   .line-head { display: none; }
   #nw-chart { height: 220px; }
   td, th { padding: 6px 6px; }

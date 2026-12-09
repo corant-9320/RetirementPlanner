@@ -10,7 +10,7 @@
  * below it. A group with no rows shows a single add button instead.
  */
 
-import { buildLineStart, buildMoney, buildAdd, buildDelete } from './listControls.js';
+import { buildLineStart, buildMoney, buildAdd, buildEmptyAdd, buildDelete } from './listControls.js';
 import { formatMoney } from './utils.js';
 import { resolveLineStart, SPENDING_PERIODS } from './plan.js';
 
@@ -91,13 +91,11 @@ export function renderSpending(listEl, lines, { period, onChanged, onAdd, getDat
   });
 
   if (n === 0) {
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'btn-sm';
-    add.textContent = '\uFF0B Add expense period';
-    add.setAttribute('aria-label', `Add ${label} expense period`);
-    add.addEventListener('click', () => onAdd(period, -1));
-    listEl.appendChild(add);
+    listEl.appendChild(buildEmptyAdd({
+      text: 'Add expense period',
+      label: `Add ${label} expense period`,
+      onClick: () => onAdd(period, -1),
+    }));
   }
 }
 

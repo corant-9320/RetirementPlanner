@@ -22,12 +22,12 @@ import {
   readEurGbp,
   getFieldCurrency,
 } from './form.js';
-import { renderEvents, addEvent, eventControlId } from './events.js';
-import { renderDrawdowns, addDrawdown, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
+import { renderEvents, eventControlId } from './events.js';
+import { renderDrawdowns, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
 import {
   renderSpending, addSpending, ensureSpendingStages, defaultSpendingLines, spendingControlId, SPENDING_PERIODS,
 } from './spending.js';
-import { renderMoveCosts, addMoveCost, moveCostsTotal, moveCostControlId } from './moveCosts.js';
+import { renderMoveCosts, moveCostsTotal, moveCostControlId } from './moveCosts.js';
 import { refreshAnchoredDates } from './listControls.js';
 import { renderResults } from './render.js';
 import { createHistory } from './history.js';
@@ -217,12 +217,13 @@ function onListMutated() {
 }
 
 function renderLists() {
-  renderEvents(costsListEl, state.events, 'cost', onListMutated);
-  renderEvents(receiptsListEl, state.events, 'receipt', onListMutated);
+  renderEvents(costsListEl, state.events, 'cost', onListMutated, { emptyId: 'btn-add-cost' });
+  renderEvents(receiptsListEl, state.events, 'receipt', onListMutated, { emptyId: 'btn-add-receipt' });
   renderDrawdowns(drawdownsListEl, state.drawdowns, {
     onChanged: onListMutated,
     onOptimise: optimiseDrawdownLine,
     getDates: readPlanDates,
+    emptyId: 'btn-add-drawdown',
   });
   SPENDING_PERIODS.forEach(period => {
     renderSpending(spendingListEls[period], state.ukSpending, {
@@ -234,9 +235,11 @@ function renderLists() {
   });
   renderMoveCosts(ukMoveCostsListEl, state.ukMoveCosts, {
     list: 'uk-move-cost', label: 'UK move cost', onChanged: onListMutated,
+    emptyId: 'btn-add-uk-move-cost',
   });
   renderMoveCosts(purchaseMoveCostsListEl, state.purchaseMoveCosts, {
     list: 'purchase-move-cost', label: 'Purchase move cost', onChanged: onListMutated,
+    emptyId: 'btn-add-purchase-move-cost',
   });
   refreshDerived();
 }
@@ -314,26 +317,6 @@ document.addEventListener('keydown', e => {
 
   if (isUndo && !paramHistory.undo()) setStatus('Nothing to undo.', true);
   if (isRedo && !paramHistory.redo()) setStatus('Nothing to redo.', true);
-});
-
-// ── Add event button ────────────────────────────
-document.getElementById('btn-add-cost').addEventListener('click', () => {
-  addEvent(state.events, 'cost', onListMutated);
-});
-document.getElementById('btn-add-receipt').addEventListener('click', () => {
-  addEvent(state.events, 'receipt', onListMutated);
-});
-
-document.getElementById('btn-add-uk-move-cost').addEventListener('click', () => {
-  addMoveCost(state.ukMoveCosts, onListMutated);
-});
-document.getElementById('btn-add-purchase-move-cost').addEventListener('click', () => {
-  addMoveCost(state.purchaseMoveCosts, onListMutated);
-});
-
-// ── Add drawdown line button ────────────────────
-document.getElementById('btn-add-drawdown').addEventListener('click', () => {
-  addDrawdown(state.drawdowns, onListMutated, readPlanDates());
 });
 
 // ── Run simulation ──────────────────────────────

@@ -5,6 +5,9 @@ import {
   drawdownParams, spendingParams, movingCostParams, eventParams, cloneLists,
 } from '../src/form.js';
 import { addSpending, ensureSpendingStages, defaultSpendingLines } from '../src/spending.js';
+import { addDrawdown } from '../src/drawdowns.js';
+import { addEvent } from '../src/events.js';
+import { addMoveCost } from '../src/moveCosts.js';
 import { spendingSchedule, spendingAt } from '../src/simulation.js';
 
 const dates = planDates({
@@ -234,4 +237,34 @@ test('list snapshots are detached and complete', () => {
   source.drawdowns[0].rate = '9';
   assert.equal(lists.ukMoveCosts[0].amount, 2);
   assert.equal(lists.drawdowns[0].rate, '5');
+});
+test('a row "+" inserts the new row directly below that row', () => {
+  const lines = [
+    { anchor: 'ukMove', year: '', quarter: '0', rate: '5.0' },
+    { anchor: 'statePension', year: '', quarter: '0', rate: '3.0' },
+  ];
+  let changes = 0;
+  addDrawdown(lines, () => { changes += 1; }, dates, 0);
+  assert.equal(changes, 1);
+  assert.equal(lines.length, 3);
+  assert.deepEqual(lines[1], { anchor: 'custom', year: '2041', quarter: '0.25', rate: '5.0' });
+  assert.equal(lines[2].anchor, 'statePension');
+  // A year on is already taken, so the next free quarter is used.
+  addDrawdown(lines, () => {}, dates, 0);
+  assert.deepEqual(lines[1], { anchor: 'custom', year: '2041', quarter: '0.5', rate: '5.0' });
+  // An empty list gets the UK-move line.
+  const empty = [];
+  addDrawdown(empty, () => {}, dates);
+  assert.equal(empty[0].anchor, 'ukMove');
+
+  const events = [{ kind: 'cost', description: 'a' }, { kind: 'receipt', description: 'b' }];
+  addEvent(events, 'cost', () => {}, 0);
+  assert.deepEqual(events.map(ev => ev.kind), ['cost', 'cost', 'receipt']);
+  assert.equal(events[1].description, '');
+
+  const costs = [{ description: 'a' }, { description: 'b' }];
+  addMoveCost(costs, () => {}, 0);
+  assert.deepEqual(costs.map(cost => cost.description), ['a', '', 'b']);
+  addMoveCost(costs, () => {});
+  assert.equal(costs.length, 4);
 });

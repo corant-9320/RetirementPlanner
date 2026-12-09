@@ -208,6 +208,17 @@ export function buildAdd(label, onClick) {
   return add;
 }
 
+/** Lone add button shown in place of the rows when a list is empty. */
+export function buildEmptyAdd({ id, text, label, onClick }) {
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'btn-sm';
+  if (id) add.id = id;
+  add.textContent = `\uFF0B ${text}`;
+  add.setAttribute('aria-label', label || text);
+  add.addEventListener('click', onClick);
+  return add;
+}
 export function buildDelete(label, onClick) {
   const del = document.createElement('button');
   del.type = 'button';
