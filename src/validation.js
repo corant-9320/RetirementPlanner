@@ -199,6 +199,31 @@ export function validateParams(params, { startFY } = {}) {
     });
   }
 
+  if (params.repeatingCosts != null && !Array.isArray(params.repeatingCosts)) {
+    add('repeatingCosts', 'must be an array');
+  } else {
+    (params.repeatingCosts || []).forEach((line, index) => {
+      const field = `repeatingCosts[${index}]`;
+      if (!line || typeof line !== 'object' || Array.isArray(line)) {
+        add(field, 'must be an object');
+        return;
+      }
+      const startOk = isFiniteNumber(line.startFY) && quarterAligned(line.startFY);
+      const endOk = isFiniteNumber(line.endFY) && quarterAligned(line.endFY);
+      if (!isFiniteNumber(line.startFY)) add(`${field}.startFY`, 'must be a finite number');
+      else if (!startOk) add(`${field}.startFY`, 'must be aligned to a calendar quarter');
+      if (!isFiniteNumber(line.endFY)) add(`${field}.endFY`, 'must be a finite number');
+      else if (!endOk) add(`${field}.endFY`, 'must be aligned to a calendar quarter');
+      else if (startOk && line.endFY < line.startFY - 1e-9) add(`${field}.endFY`, 'must not be before the start');
+      if (!Number.isInteger(line.everyQuarters) || line.everyQuarters < 1) {
+        add(`${field}.everyQuarters`, 'must be a whole number of quarters, at least 1');
+      }
+      if (!isFiniteNumber(line.amount)) add(`${field}.amount`, 'must be a finite number');
+      else if (line.amount < 0) add(`${field}.amount`, 'must be nonnegative');
+      if (typeof line.description !== 'string') add(`${field}.description`, 'must be a string');
+      if (line.currency !== 'GBP' && line.currency !== 'EUR') add(`${field}.currency`, 'must be GBP or EUR');
+    });
+  }
   if (!Array.isArray(params.events)) {
     add('events', 'must be an array');
   } else {

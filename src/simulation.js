@@ -5,6 +5,7 @@
 
 import { calcTaxHousehold, proRataBands, quarterlyRate } from './utils.js';
 import { DEFAULT_END_FY } from './constants.js';
+import { expandRepeatingCosts } from './repeating.js';
 
 /** Zeroed cumulative tax result, used as the opening position of a tax year. */
 export function zeroTax() {
@@ -114,7 +115,9 @@ export function simulate(p, startFY) {
 
   // Work with a private snapshot so callers may safely edit their event list
   // while a simulation result is being produced.
-  const events = (p.events || []).map(event => ({ ...event }));
+  // Repeating costs become one dated cost per occurrence.
+  const events = [...(p.events || []), ...expandRepeatingCosts(p.repeatingCosts, endFY)]
+    .map(event => ({ ...event }));
   const schedule = drawdownSchedule(p.drawdowns);
   const spending = spendingSchedule(p.ukSpending);
   const movingCosts = (p.movingCosts || []).map(cost => ({ ...cost }));

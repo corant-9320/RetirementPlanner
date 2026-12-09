@@ -3,7 +3,7 @@
  * Wires together form, simulation, rendering, storage, and events modules.
  */
 
-import { currentFractYear, fmtYQ, gbp } from './utils.js';
+import { currentFractYear, fmtYQ } from './utils.js';
 import { validateParams } from './validation.js';
 import { simulate } from './simulation.js';
 import { findMinimumDrawdown } from './optimise.js';
@@ -19,15 +19,14 @@ import {
   restoreForm,
   snapshotForm,
   readPlanDates,
-  readEurGbp,
   getFieldCurrency,
 } from './form.js';
-import { renderEvents, eventControlId } from './events.js';
+import { renderEvents, eventControlId, renderRepeatingCosts, repeatControlId } from './events.js';
 import { renderDrawdowns, defaultDrawdownLines, drawdownControlId } from './drawdowns.js';
 import {
   renderSpending, addSpending, ensureSpendingStages, defaultSpendingLines, spendingControlId, SPENDING_PERIODS,
 } from './spending.js';
-import { renderMoveCosts, moveCostsTotal, moveCostControlId } from './moveCosts.js';
+import { renderMoveCosts, moveCostControlId } from './moveCosts.js';
 import { refreshAnchoredDates } from './listControls.js';
 import { renderResults } from './render.js';
 import { createHistory } from './history.js';
@@ -41,6 +40,7 @@ import {
 // ── Application state ───────────────────────────
 const state = {
   events: [],
+  repeatingCosts: [],
   drawdowns: defaultDrawdownLines(),
   ukSpending: defaultSpendingLines(),
   ukMoveCosts: [],
@@ -54,6 +54,7 @@ const state = {
 // ── DOM references ──────────────────────────────
 const costsListEl = document.getElementById('costs-list');
 const receiptsListEl = document.getElementById('receipts-list');
+const repeatingCostsListEl = document.getElementById('repeating-costs-list');
 const drawdownsListEl = document.getElementById('drawdowns-list');
 const spendingListEls = {
   pre: document.getElementById('spending-list'),
@@ -67,6 +68,7 @@ const formGridEl = document.getElementById('form-grid');
 /** The list state held outside the registered form fields. */
 const lists = () => ({
   events: state.events,
+  repeatingCosts: state.repeatingCosts,
   drawdowns: state.drawdowns,
   ukSpending: state.ukSpending,
   ukMoveCosts: state.ukMoveCosts,
@@ -134,6 +136,8 @@ function controlIdFor(field) {
   }
   const event = /^events\[(\d+)\]\.(fractYear|amount)$/.exec(text);
   if (event) return eventControlId(Number(event[1]), event[2]);
+  const repeat = /^repeatingCosts\[(\d+)\]\.(startFY|endFY|everyQuarters|amount)$/.exec(text);
+  if (repeat) return repeatControlId(Number(repeat[1]), repeat[2] === 'everyQuarters' ? 'frequency' : repeat[2]);
   return VALIDATION_FIELD_IDS[field] || field;
 }
 
@@ -192,19 +196,12 @@ function setText(id, text) {
 
 const fmtDate = fy => (Number.isFinite(fy) ? fmtYQ(fy) : '?');
 
-/** Refresh every value derived from the plan inputs (dates, totals). */
+/** Refresh every value derived from the plan inputs (dates). */
 function refreshDerived() {
   const dates = readPlanDates();
   refreshAnchoredDates(formGridEl, dates);
 
   setText('derived-purchase-date', fmtDate(dates.ukPurchase));
-
-  const eurGbp = readEurGbp();
-  const total = (costs, label) => (costs.length
-    ? `Total ${gbp(moveCostsTotal(costs, Number.isFinite(eurGbp) ? eurGbp : 0))} in ${label}`
-    : '');
-  setText('derived-uk-move-total', total(state.ukMoveCosts, fmtDate(dates.ukMove)));
-  setText('derived-purchase-move-total', total(state.purchaseMoveCosts, fmtDate(dates.ukPurchase)));
 }
 
 
@@ -219,6 +216,7 @@ function onListMutated() {
 function renderLists() {
   renderEvents(costsListEl, state.events, 'cost', onListMutated, { emptyId: 'btn-add-cost' });
   renderEvents(receiptsListEl, state.events, 'receipt', onListMutated, { emptyId: 'btn-add-receipt' });
+  renderRepeatingCosts(repeatingCostsListEl, state.repeatingCosts, onListMutated, { emptyId: 'btn-add-repeating-cost' });
   renderDrawdowns(drawdownsListEl, state.drawdowns, {
     onChanged: onListMutated,
     onOptimise: optimiseDrawdownLine,
@@ -286,7 +284,7 @@ document.addEventListener('change', e => {
     scheduleAutoRefresh();
   }
 });
-// Keep derived dates and totals current while typing.
+// Keep derived dates current while typing.
 formGridEl.addEventListener('input', refreshDerived);
 formGridEl.addEventListener('focusout', refreshDerived);
 document.addEventListener('click', e => {

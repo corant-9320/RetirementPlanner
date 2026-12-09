@@ -12,6 +12,9 @@
 /** @typedef {{period:SpendingPeriod, anchor:LineAnchor, year:string, quarter:string, amount:string, currency:Currency}} SpendingSnapshot - Raw UI values of one UK spending line (annual amount). */
 /** @typedef {{description:string, amount:number, currency:Currency}} MoveCostSnapshot - One moving-cost entry (positive amount), dated by its move. */
 /** @typedef {Event & {kind:'cost'|'receipt'}} EventSnapshot - Ad hoc entry as entered: positive amount plus its kind. */
+/** @typedef {'quarterly'|'half-yearly'|'yearly'|'two-yearly'} RepeatFrequency */
+/** @typedef {{startFY:number, endFY:number, frequency:RepeatFrequency, amount:number, description:string, currency:Currency}} RepeatingCostSnapshot - Ad hoc repeating cost as entered: positive amount, inclusive start and end. */
+/** @typedef {{startFY:number, endFY:number, everyQuarters:number, amount:number, description:string, currency:Currency}} RepeatingCost - Domain repeating cost: positive amount paid at startFY and every everyQuarters quarters up to endFY inclusive. */
 /** @typedef {{startFY:number, amount:number}} SpendingLine - Domain UK spending line: start and annual GBP amount. */
 /** @typedef {{fractYear:number, amount:number, description:string}} MovingCost - Domain moving cost: quarter and positive GBP amount. */
 /** @typedef {{personalAllowance:number, basicLimit:number, higherLimit:number, basicRate:number, higherRate:number, additionalRate:number, savingsStartBand?:number, psaBasic?:number, psaHigher?:number}} TaxBands */
@@ -54,6 +57,7 @@
  * @property {number} pensionTaxFree
  * @property {TaxBands} taxBands
  * @property {Event[]} events
+ * @property {RepeatingCost[]} [repeatingCosts] - Expanded by the simulation into one cost per occurrence.
  * @property {number} [endFY]
  */
 /** @typedef {{fq:number,year:number,quarter:number,salaryIncome:number,pensionGrowth:number,pensionDrawn:number,statePensionIncome:number,spOwnerIncome:number,spSpouseIncome:number,savingsInterest:number,oneOff:number,houseSale:number,totalIncome:number,mortgage:number,rent:number,housePurchase:number,moving:number,targetSpend:number,taxableIncome:number,tax:number,taxPensionIncome:number,taxSavingsInterest:number,taxPsaUsed:number,taxBasic:number,taxHigher:number,taxAdditional:number,taxP1:TaxPersonDelta,taxP2:TaxPersonDelta|null,totalOutgoings:number,pensionStart:number,pensionEnd:number,savingsEnd:number,houseVal:number,mortgageLeft:number}} QuarterResult */

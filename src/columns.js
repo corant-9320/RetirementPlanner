@@ -3,6 +3,7 @@
  */
 
 import { gbp, cell } from './utils.js';
+import { expandRepeatingCosts } from './repeating.js';
 
 // Column descriptors — 'year' is pinned first and not draggable.
 export const ALL_COLUMNS = [
@@ -245,7 +246,8 @@ export function colCell(key, r, p) {
       const inRow = list => (r.fq !== undefined
         ? list.filter(e => Math.abs(e.fractYear - r.fq) < 0.01)
         : list.filter(e => Math.floor(e.fractYear) === r.year));
-      const tip = oneOffTooltip(inRow(p.events || []), inRow(p.movingCosts || []), r, p);
+      const events = [...(p.events || []), ...expandRepeatingCosts(p.repeatingCosts)];
+      const tip = oneOffTooltip(inRow(events), inRow(p.movingCosts || []), r, p);
       const display = cell(oneOff);
       return tip
         ? `<span class="has-tip" title="${tip.replace(/"/g, '&quot;')}">${display}</span>`

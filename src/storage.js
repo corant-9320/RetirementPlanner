@@ -7,9 +7,10 @@ import {
   spendingPeriodForStart,
   strictNumber,
 } from './plan.js';
+import { REPEAT_FREQUENCY_KEYS } from './repeating.js';
 
 export const STORAGE_KEY = 'retirementPlanner_saves';
-export const STORAGE_SCHEMA_VERSION = 5;
+export const STORAGE_SCHEMA_VERSION = 6;
 
 /**
  * Values shown by the original single drawdown fields in index.html. Used when
@@ -137,10 +138,30 @@ function validateFormSnapshotV4(value) {
   }
 }
 
-/** Validate the serialisable shape returned by the current snapshot (schema v5). */
-export function validateFormSnapshot(value) {
+/** Schema-v5 snapshot: pension-phase spending lines, before repeating costs. */
+function validateFormSnapshotV5(value) {
   try {
     return validateLifePlanShape(value, isSpendingLine);
+  } catch {
+    return false;
+  }
+}
+
+function isRepeatingCost(value) {
+  return isRecord(value) &&
+    typeof value.startFY === 'number' && Number.isFinite(value.startFY) &&
+    typeof value.endFY === 'number' && Number.isFinite(value.endFY) &&
+    REPEAT_FREQUENCY_KEYS.includes(value.frequency) &&
+    typeof value.amount === 'number' && Number.isFinite(value.amount) &&
+    typeof value.description === 'string' &&
+    isCurrency(value.currency);
+}
+
+/** Validate the serialisable shape returned by the current snapshot (schema v6). */
+export function validateFormSnapshot(value) {
+  try {
+    return validateFormSnapshotV5(value) &&
+      Array.isArray(value.repeatingCosts) && value.repeatingCosts.every(isRepeatingCost);
   } catch {
     return false;
   }
@@ -157,6 +178,14 @@ export function cloneFormSnapshot(value) {
     plainValues: { ...value.plainValues },
     selectValues: { ...value.selectValues },
     events: value.events.map(event => ({ ...event })),
+    repeatingCosts: value.repeatingCosts.map(cost => ({
+      startFY: cost.startFY,
+      endFY: cost.endFY,
+      frequency: cost.frequency,
+      amount: cost.amount,
+      description: cost.description,
+      currency: cost.currency,
+    })),
     drawdowns: value.drawdowns.map(line => ({
       anchor: line.anchor, year: line.year, quarter: line.quarter, rate: line.rate,
     })),
@@ -324,13 +353,28 @@ export function migrateSnapshotV4(value) {
   };
 }
 
+/**
+ * Convert a schema-v5 snapshot to schema v6 by adding an empty list of ad hoc
+ * repeating costs. Nothing else changes, so the plan simulates as before.
+ * Pure; null for invalid input.
+ */
+export function migrateSnapshotV5(value) {
+  if (!validateFormSnapshotV5(value)) return null;
+  const { savedAt, ...rest } = value;
+  const migrated = cloneFormSnapshot({ ...rest, repeatingCosts: [] });
+  if (migrated && Object.hasOwn(value, 'savedAt')) migrated.savedAt = savedAt;
+  return migrated;
+}
+
 function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
   let current;
+  const v4 = snap => migrateSnapshotV5(migrateSnapshotV4(snap));
   if (sourceVersion === STORAGE_SCHEMA_VERSION) current = value;
-  else if (sourceVersion === 4) current = migrateSnapshotV4(value);
-  else if (sourceVersion === 3) current = migrateSnapshotV4(migrateSnapshotV3(value));
-  else if (sourceVersion === 2) current = migrateSnapshotV4(migrateSnapshotV3(migrateSnapshotV2(value)));
-  else current = migrateSnapshotV4(migrateSnapshotV3(migrateSnapshotV2(migrateSnapshotV1(value))));
+  else if (sourceVersion === 5) current = migrateSnapshotV5(value);
+  else if (sourceVersion === 4) current = v4(value);
+  else if (sourceVersion === 3) current = v4(migrateSnapshotV3(value));
+  else if (sourceVersion === 2) current = v4(migrateSnapshotV3(migrateSnapshotV2(value)));
+  else current = v4(migrateSnapshotV3(migrateSnapshotV2(migrateSnapshotV1(value))));
   if (!current) return null;
   const snapshot = cloneFormSnapshot(current);
   if (!snapshot) return null;
@@ -343,7 +387,7 @@ function cloneScenario(value, sourceVersion = STORAGE_SCHEMA_VERSION) {
 
 /**
  * Convert the legacy root scenario map (unversioned v1 snapshot shape), a v1,
- * v2, or v3 document to the current schema. This helper is pure and returns
+ * v2, v3, v4 or v5 document to the current schema. This helper is pure and returns
  * null rather than throwing for malformed data.
  */
 export function migrateStorage(value) {
@@ -354,7 +398,7 @@ export function migrateStorage(value) {
     if (!Object.hasOwn(value, 'version')) {
       source = value;
       sourceVersion = 1;
-    } else if ([1, 2, 3, 4, STORAGE_SCHEMA_VERSION].includes(value.version)) {
+    } else if ([1, 2, 3, 4, 5, STORAGE_SCHEMA_VERSION].includes(value.version)) {
       source = value.scenarios;
       sourceVersion = value.version;
     }

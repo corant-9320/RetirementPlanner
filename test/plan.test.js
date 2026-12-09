@@ -227,6 +227,7 @@ test('adding to an empty phase starts where the phase starts', () => {
 test('list snapshots are detached and complete', () => {
   const source = {
     events: [{ fractYear: 2030, amount: 1, description: 'a', currency: 'GBP', kind: 'receipt' }],
+    repeatingCosts: [{ startFY: 2031, endFY: 2035, frequency: 'two-yearly', amount: 3, description: 'r', currency: 'EUR' }],
     drawdowns: [{ anchor: 'ukMove', year: '', quarter: '0', rate: '5' }],
     ukSpending: [{ period: 'pre', anchor: 'ukPurchase', year: '', quarter: '0', amount: '1', currency: 'EUR' }],
     ukMoveCosts: [{ description: 'x', amount: 2, currency: 'GBP' }],
@@ -235,6 +236,8 @@ test('list snapshots are detached and complete', () => {
   assert.deepEqual(lists, { ...source, purchaseMoveCosts: [] });
   source.ukMoveCosts[0].amount = 99;
   source.drawdowns[0].rate = '9';
+  source.repeatingCosts[0].amount = 99;
+  assert.equal(lists.repeatingCosts[0].amount, 3);
   assert.equal(lists.ukMoveCosts[0].amount, 2);
   assert.equal(lists.drawdowns[0].rate, '5');
 });

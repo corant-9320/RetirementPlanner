@@ -64,11 +64,3 @@ export function addMoveCost(costs, onChanged, afterIndex = -1) {
   else costs.push(entry);
   onChanged();
 }
-
-/** Total of a list in GBP, ignoring entries that are not yet numbers. */
-export function moveCostsTotal(costs, eurGbp) {
-  return costs.reduce((sum, cost) => {
-    if (!Number.isFinite(cost.amount)) return sum;
-    return sum + (cost.currency === 'EUR' ? cost.amount * eurGbp : cost.amount);
-  }, 0);
-}

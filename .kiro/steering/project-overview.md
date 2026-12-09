@@ -30,7 +30,8 @@ Client-only deterministic retirement cash-flow planner using vanilla ES modules,
 | `columns.js` | Column metadata/cells/tooltips and validated persisted order | `localStorage` |
 | `render.js` | Warnings, table, expansion and drag coordination | DOM |
 | `chart.js` | Empty/single/multi-point HiDPI chart and text summary | canvas/window |
-| `events.js` | Accessible one-off event controls and event-array mutation | DOM |
+| `events.js` | Accessible one-off event and repeating-cost controls and list mutation | DOM |
+| `repeating.js` | Repeating-cost frequencies and expansion into dated costs | None |
 
 Flow: form snapshot/state → `readParams(events)` → `validateParams(params)` → `simulate(params,startFY)` → `aggregateAnnual(results)` → table/chart. Simulation params must never contain persistence metadata.
 

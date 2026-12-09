@@ -94,6 +94,12 @@ input.plain:focus { outline: none; border-color: #1a6eb5; background: #fff; box-
 
 /* ── One-off events ── */
 .event-row { display: grid; grid-template-columns: 112px 1fr 112px 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+/* ── Repeating costs: dates and frequency, then description and amount ── */
+.repeat-row, .line-head.repeat-head { display: grid; grid-template-columns: 112px 112px 1fr 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+.repeat-row { padding-bottom: 4px; border-bottom: 1px solid #f0f0f0; }
+.repeat-row .repeat-description { grid-column: 1 / span 2; grid-row: 2; }
+.repeat-row .repeat-amount { grid-column: 3 / span 3; grid-row: 2; }
+.repeat-frequency { padding: 3px 4px; border: 1px solid #ccc; border-radius: 3px; font-size: 11px; background: #fafafa; min-width: 0; }
 /* ── Drawdown lines ── */
 .drawdown-row, .spending-row, .line-head { display: grid; grid-template-columns: 1.3fr 1fr 24px 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
 .spending-row, .spending-line-head { grid-template-columns: 1.3fr 1fr 24px 24px; }
@@ -200,7 +206,11 @@ th.year-heading { text-align: left; }
   .drawdown-row .btn-del { grid-column: 2; grid-row: 1; align-self: stretch; }
   .spending-row .btn-del { grid-column: 2; grid-row: 1; align-self: stretch; }
   .drawdown-row .btn-add, .spending-row .btn-add { grid-column: 2; grid-row: 2; align-self: stretch; }
-  .line-head { display: none; }
+  .repeat-row { grid-template-columns: 1fr 28px; gap: 6px; padding: 8px 0; border-bottom: 1px solid #eee; }
+  .repeat-row > :not(.btn-del):not(.btn-add) { grid-column: 1; grid-row: auto; }
+  .repeat-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+  .repeat-row .btn-add { grid-column: 2; grid-row: 3 / span 2; align-self: stretch; }
+  .line-head, .line-head.repeat-head { display: none; }
   #nw-chart { height: 220px; }
   td, th { padding: 6px 6px; }
 }

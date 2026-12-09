@@ -5,6 +5,7 @@
 import { formatMoney, currentFractYear } from './utils.js';
 import { PENSION_ACCOUNT_IDS } from './pensionAccounts.js';
 import { strictNumber, planDates, resolveLineStart, SPENDING_PERIODS } from './plan.js';
+import { REPEAT_FREQUENCY_KEYS, DEFAULT_REPEAT_FREQUENCY, everyQuartersFor } from './repeating.js';
 
 // ── Currency state ──────────────────────────────
 const fieldCurrency = {};
@@ -216,10 +217,23 @@ export function cloneEvents(events) {
   }));
 }
 
+/** Detached copy of ad hoc repeating costs (positive amounts). */
+export function cloneRepeatingCosts(costs) {
+  return (costs || []).map(cost => ({
+    startFY: cost.startFY,
+    endFY: cost.endFY,
+    frequency: REPEAT_FREQUENCY_KEYS.includes(cost.frequency) ? cost.frequency : DEFAULT_REPEAT_FREQUENCY,
+    amount: cost.amount,
+    description: String(cost.description ?? ''),
+    currency: cost.currency === 'EUR' ? 'EUR' : 'GBP',
+  }));
+}
+
 /** Detached copies of every list held outside the registered fields. */
 export function cloneLists(lists) {
   return {
     events: cloneEvents(lists?.events),
+    repeatingCosts: cloneRepeatingCosts(lists?.repeatingCosts),
     drawdowns: cloneDrawdownLines(lists?.drawdowns),
     ukSpending: cloneSpendingLines(lists?.ukSpending),
     ukMoveCosts: cloneMoveCosts(lists?.ukMoveCosts),
@@ -269,6 +283,18 @@ export function eventParams(events) {
   }));
 }
 
+/** Domain repeating costs: frequency as a step in quarters, positive amount. */
+export function repeatingCostParams(costs) {
+  return cloneRepeatingCosts(costs).map(cost => ({
+    startFY: cost.startFY,
+    endFY: cost.endFY,
+    everyQuarters: everyQuartersFor(cost.frequency),
+    amount: Number.isFinite(cost.amount) ? Math.abs(cost.amount) : NaN,
+    description: cost.description,
+    currency: cost.currency,
+  }));
+}
+
 const fieldsOfKind = kind => FIELD_SCHEMA.filter(field => field.kind === kind).map(field => field.id);
 const MONEY_FIELDS = fieldsOfKind('money');
 const PLAIN_FIELDS = fieldsOfKind('plain');
@@ -286,7 +312,7 @@ function fieldValues(ids) {
 /**
  * Capture the full form state as a plain, JSON-serialisable snapshot.
  * Uses the same shape as saved scenarios, so restoreForm() can apply it directly.
- * @param {{events:Array, drawdowns:Array, ukSpending:Array, ukMoveCosts:Array, purchaseMoveCosts:Array}} lists
+ * @param {{events:Array, repeatingCosts:Array, drawdowns:Array, ukSpending:Array, ukMoveCosts:Array, purchaseMoveCosts:Array}} lists
  */
 export function snapshotForm(lists) {
   return {
@@ -300,7 +326,7 @@ export function snapshotForm(lists) {
 
 /**
  * Read all form parameters into a plain object suitable for simulate().
- * @param {{events:Array, drawdowns:Array, ukSpending:Array, ukMoveCosts:Array, purchaseMoveCosts:Array}} lists
+ * @param {{events:Array, repeatingCosts:Array, drawdowns:Array, ukSpending:Array, ukMoveCosts:Array, purchaseMoveCosts:Array}} lists
  */
 export function readParams(lists) {
   const eurGbp = eurGbpRate();
@@ -347,6 +373,7 @@ export function readParams(lists) {
       savingsStartBand: readPlain('taxSavingsStartBand'),
     },
     events: eventParams(lists.events),
+    repeatingCosts: repeatingCostParams(lists.repeatingCosts),
   };
 }
 
@@ -354,7 +381,7 @@ export function readParams(lists) {
  * Restore form state from a saved scenario object.
  * @param {object} saved - The scenario data from storage
  * @param {Function} onListsRestored - Callback receiving detached lists
- *   ({events, drawdowns, ukSpending, ukMoveCosts, purchaseMoveCosts})
+ *   ({events, repeatingCosts, drawdowns, ukSpending, ukMoveCosts, purchaseMoveCosts})
  */
 export function restoreForm(saved, onListsRestored) {
   const snapshot = saved || {};
@@ -391,6 +418,12 @@ export function restoreForm(saved, onListsRestored) {
     ...event,
     fractYear: event.fractYear ?? currentFractYear(),
     amount: event.amount ?? 0,
+  }));
+  lists.repeatingCosts = lists.repeatingCosts.map(cost => ({
+    ...cost,
+    startFY: cost.startFY ?? currentFractYear(),
+    endFY: cost.endFY ?? currentFractYear(),
+    amount: cost.amount ?? 0,
   }));
   onListsRestored(lists);
 }
