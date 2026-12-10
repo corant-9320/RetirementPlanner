@@ -147,7 +147,7 @@ export function buildAdd(label, onClick) {
 export function buildEmptyAdd({ id, text, label, onClick }) {
   const add = document.createElement('button');
   add.type = 'button';
-  add.className = 'btn-sm';
+  add.className = 'btn-sm btn-empty';
   if (id) add.id = id;
   add.textContent = `\uFF0B ${text}`;
   add.setAttribute('aria-label', label || text);

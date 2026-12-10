@@ -115,7 +115,25 @@ test('private pension inputs sit at the bottom of section 2', () => {
   assert.ok(moveSection.querySelector('#pension'));
   assert.ok(moveSection.querySelector('#pensionRate'));
   assert.ok(moveSection.querySelector('.pension-accounts'));
-  assert.equal(moveSection.lastElementChild.className, 'pension-accounts');
+  // Pot, return rate and the accounts toggle share the last row.
+  const lastRow = moveSection.lastElementChild;
+  assert.ok(lastRow.contains(doc.getElementById('pension')));
+  assert.ok(lastRow.contains(doc.getElementById('pensionRate')));
+  assert.equal(lastRow.lastElementChild.className, 'pension-accounts');
+});
+
+test('labels sit beside their controls, with no column heads above rows', () => {
+  assert.equal(doc.querySelectorAll('.sp-head, .line-head, .repeat-head, .pension-account-heading').length, 0);
+  doc.getElementById('btn-add-repeating-cost').click();
+  assert.equal(doc.querySelectorAll('#repeating-costs-list .repeat-row').length, 1);
+  assert.equal(doc.querySelectorAll('#repeating-costs-list .line-head').length, 0);
+  doc.querySelector('#repeating-costs-list .btn-del').click();
+  // Percent fields carry a % suffix like money fields carry a currency.
+  for (const id of ['savingsRate', 'houseGrowth', 'pensionRate']) {
+    assert.equal(doc.getElementById(id).closest('.unit-wrap').querySelector('.unit').textContent, '%', id);
+  }
+  const rate = section('pre').querySelector('[id^="drawdown-rate-"]');
+  assert.equal(rate.closest('.unit-wrap').querySelector('.unit').textContent, '%');
 });
 
 test('the Refresh button sits next to Auto-refresh and runs the simulation', () => {
@@ -128,10 +146,9 @@ test('the Refresh button sits next to Auto-refresh and runs the simulation', () 
   assert.equal(doc.querySelectorAll('.btn-optimise').length, 0);
 });
 
-test('phase lists have Expenditure and Drawdown headers and no anchor dropdowns', () => {
-  const heads = [...section('pre').querySelectorAll('.line-head .line-title')].map(el => el.textContent);
-  assert.deepEqual(heads, ['Expenditure', 'Drawdown']);
-  assert.match(section('pre').querySelector('.line-head span').textContent, /^ExpenditureStarts at$/);
+test('phase lists sit side by side, labelled Expenditure and Drawdown, with no anchor dropdowns', () => {
+  const labels = [...section('pre').querySelectorAll('.phase-lists .list-label .line-title')].map(el => el.textContent);
+  assert.deepEqual(labels, ['Expenditure / yr', 'Drawdown / yr']);
   assert.equal(doc.querySelectorAll('.anchor-select').length, 0);
   // First row read-only, later rows editable.
   const years = [...section('both').querySelectorAll('[id^="drawdown-year-"]')];

@@ -129,16 +129,6 @@ export function renderRepeatingCosts(listEl, costs, onChanged, { emptyId } = {})
     return;
   }
 
-  const head = document.createElement('div');
-  head.className = 'line-head repeat-head';
-  head.setAttribute('aria-hidden', 'true');
-  ['From', 'To (incl.)', 'Every', '', ''].forEach(text => {
-    const span = document.createElement('span');
-    span.textContent = text;
-    head.appendChild(span);
-  });
-  listEl.appendChild(head);
-
   costs.forEach((cost, i) => {
     const name = `Repeating cost ${i + 1}`;
     const lower = name.toLowerCase();
@@ -154,7 +144,7 @@ export function renderRepeatingCosts(listEl, costs, onChanged, { emptyId } = {})
 
     const end = buildDate(cost.endFY, {
       ids: { year: repeatControlId(i, 'endFY'), quarter: repeatControlId(i, 'endQ') },
-      label: `${name} to`,
+      label: `${name} to (inclusive)`,
       onChange: value => { cost.endFY = value; },
     });
     end.classList.add('repeat-end');
@@ -197,7 +187,13 @@ export function renderRepeatingCosts(listEl, costs, onChanged, { emptyId } = {})
 
     const add = buildAdd(`Add an ad hoc repeating cost after ${lower}`, () => addRepeatingCost(costs, onChanged, i));
 
-    row.append(start, end, freq, del, add, desc, amount);
+    const to = document.createElement('span');
+    to.className = 'repeat-to';
+    to.title = 'Up to and including';
+    to.textContent = 'to';
+    to.setAttribute('aria-hidden', 'true');
+
+    row.append(start, to, end, freq, desc, amount, del, add);
     listEl.appendChild(row);
   });
 }

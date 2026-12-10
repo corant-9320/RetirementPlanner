@@ -190,51 +190,53 @@ export function renderPhasedLines(listEl, lines, {
   }
 }
 
-/** Lists placed in every phase section, in display order. */
+/** Lists placed side by side in every phase section, in display order. */
 const PHASE_LISTS = Object.freeze([
-  { key: 'spending', title: 'Expenditure', heads: ['Starts at', 'Spending / yr', 'excl. rent'], headClass: 'line-head spending-line-head' },
-  { key: 'drawdowns', title: 'Drawdown', heads: ['Starts at', 'Pension drawdown % / yr'], headClass: 'line-head' },
+  { key: 'spending', title: 'Expenditure / yr', note: 'excl. rent' },
+  { key: 'drawdowns', title: 'Drawdown / yr' },
 ]);
 
 /** Element id of a phase list container, e.g. phaseListId('drawdowns', 'one'). */
 export const phaseListId = (key, period) => `${key}-${period}-list`;
 
-function columnHead({ title, heads: [start, value, note], headClass }) {
-  const head = document.createElement('div');
-  head.className = headClass;
-  head.setAttribute('aria-hidden', 'true');
-  const startEl = document.createElement('span');
+/** Label shown to the left of a phase list (no column heads above the rows). */
+function listLabel({ title, note }) {
+  const label = document.createElement('span');
+  label.className = 'list-label';
   const titleEl = document.createElement('span');
   titleEl.className = 'line-title';
   titleEl.textContent = title;
-  startEl.append(titleEl, start);
-  const valueEl = document.createElement('span');
-  valueEl.textContent = value;
+  label.append(titleEl);
   if (note) {
     const small = document.createElement('small');
     small.className = 'label-note';
     small.textContent = note;
-    valueEl.append(' ', small);
+    label.append(' ', small);
   }
-  head.append(startEl, valueEl, document.createElement('span'), document.createElement('span'));
-  return head;
+  return label;
 }
 
 /**
- * Append the spending and drawdown lists (with column heads) to every
- * `[data-phase]` section under root.
+ * Append the spending and drawdown lists, side by side and each with its
+ * label on the left, to every `[data-phase]` section under root.
  * @returns {{spending:Record<string,HTMLElement>, drawdowns:Record<string,HTMLElement>}}
  */
 export function mountPhaseLists(root) {
   const mounted = Object.fromEntries(PHASE_LISTS.map(list => [list.key, {}]));
   root.querySelectorAll('[data-phase]').forEach(section => {
     const period = section.dataset.phase;
+    const pair = document.createElement('div');
+    pair.className = 'phase-lists';
     PHASE_LISTS.forEach(list => {
+      const field = document.createElement('div');
+      field.className = 'list-field phase-list';
       const listEl = document.createElement('div');
       listEl.id = phaseListId(list.key, period);
-      section.append(columnHead(list), listEl);
+      field.append(listLabel(list), listEl);
+      pair.append(field);
       mounted[list.key][period] = listEl;
     });
+    section.append(pair);
   });
   return mounted;
 }

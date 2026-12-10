@@ -51,7 +51,13 @@ function buildRate(line, i, name) {
   input.placeholder = '%';
   input.setAttribute('aria-label', `${name} annual rate %`);
   input.addEventListener('change', () => { line.rate = input.value; });
-  return input;
+  const wrap = document.createElement('div');
+  wrap.className = 'unit-wrap';
+  const unit = document.createElement('span');
+  unit.className = 'unit';
+  unit.textContent = '%';
+  wrap.append(input, unit);
+  return wrap;
 }
 
 /**

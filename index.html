@@ -35,7 +35,7 @@
 
     <div id="form-grid">
 
-      <!-- Starting position -->
+      <!-- Starting position. Every field shows its label to the left of its control. -->
       <div class="section">
         <div class="section-title">Today</div>
         <div class="row">
@@ -45,12 +45,9 @@
           <div class="field"><label>EUR → GBP rate</label>
             <input class="plain" type="number" id="eurGbp" step="0.001" value="0.850" />
           </div>
-        </div>
-        <div class="row">
-          <div class="field"><label>Savings return % (real)</label>
-            <input class="plain" type="number" id="savingsRate" step="0.1" value="3.0" />
+          <div class="field"><label>Savings return (real)</label>
+            <div class="unit-wrap"><input class="plain" type="number" id="savingsRate" step="0.1" value="3.0" /><span class="unit">%</span></div>
           </div>
-          <div class="field"></div>
         </div>
       </div>
 
@@ -61,19 +58,22 @@
           <div class="field"><label>Net salary / yr</label>
             <div class="money-wrap"><input type="text" id="salary" value="60,000" /><span class="currency-static">€</span></div>
           </div>
-          <div class="field"><label>Months still working</label>
-            <input class="plain" type="number" id="monthsWork" step="1" value="120" />
+          <div class="field"><label>Still working</label>
+            <div class="unit-wrap"><input class="plain" type="number" id="monthsWork" step="1" value="120" /><span class="unit">months</span></div>
+          </div>
+          <div class="field"><label>NL spending / yr <small class="label-note">excl. mortgage</small></label>
+            <div class="money-wrap"><input type="text" id="targetSpend" value="40,000" /><span class="currency-static">€</span></div>
           </div>
         </div>
         <div class="row">
           <div class="field"><label>NL house value</label>
             <div class="money-wrap"><input type="text" id="houseValue" value="400,000" /><span class="currency-static">€</span></div>
           </div>
-          <div class="field"><label>House price growth % (real, NL and UK)</label>
-            <input class="plain" type="number" id="houseGrowth" step="0.1" value="0.0" />
+          <div class="field"><label>House price growth <small class="label-note">real, NL &amp; UK</small></label>
+            <div class="unit-wrap"><input class="plain" type="number" id="houseGrowth" step="0.1" value="0.0" /><span class="unit">%</span></div>
           </div>
         </div>
-        <div class="row3">
+        <div class="row">
           <div class="field"><label>Mortgage remaining</label>
             <div class="money-wrap"><input type="text" id="mortgageRem" value="150,000" /><span class="currency-static">€</span></div>
           </div>
@@ -84,51 +84,45 @@
             <div class="money-wrap"><input type="text" id="mortgageCapital" value="10,000" /><span class="currency-static">€</span></div>
           </div>
         </div>
-        <div class="row">
-          <div class="field"><label>NL spending / yr <small class="label-note">excl. mortgage</small></label>
-            <div class="money-wrap"><input type="text" id="targetSpend" value="40,000" /><span class="currency-static">€</span></div>
-          </div>
-          <div class="field"></div>
-        </div>
       </div>
 
       <!-- Stage 2: move to the UK -->
       <div class="section" data-fold="uk-move">
         <div class="section-title"><span class="stage">2</span> Sell NL house &amp; move to the UK</div>
         <div class="row">
-          <div class="field"><label>Move date (year + quarter)</label>
+          <div class="field"><label>Move date</label>
             <div class="yq-wrap"><input class="plain" type="number" id="houseSaleYear" value="2040" /><select id="houseSaleQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
           </div>
-          <div class="field"></div>
         </div>
-        <div class="list-head">Moving costs <small class="label-note">dated at the move</small></div>
-        <div id="uk-move-costs-list"></div>
+        <div class="list-field">
+          <span class="list-label" title="Dated at the move">Moving costs</span>
+          <div id="uk-move-costs-list"></div>
+        </div>
         <div class="row">
-          <div class="field"><label>Current pot (total)</label>
-            <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" /><span class="currency-static">£</span></div>
+          <div class="field"><label>Pension pot (total)</label>
+            <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" tabindex="-1" /><span class="currency-static">£</span></div>
           </div>
-          <div class="field"><label>Return rate % (real)</label>
-            <input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" />
+          <div class="field"><label>Pension return (real)</label>
+            <div class="unit-wrap"><input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" /><span class="unit">%</span></div>
           </div>
+          <details class="pension-accounts">
+            <summary>Pension accounts</summary>
+            <div class="pension-account-grid">
+              <div class="pension-account-row"><label for="pensionAviva10285779">Aviva</label><span>10285779</span><div class="unit-wrap"><input type="text" id="pensionAviva10285779" value="200,000" /><span class="unit">£</span></div></div>
+              <div class="pension-account-row"><label for="pensionAviva1737236">Aviva</label><span>1737236</span><div class="unit-wrap"><input type="text" id="pensionAviva1737236" value="0" /><span class="unit">£</span></div></div>
+              <div class="pension-account-row"><label for="pensionAviva1737246">Aviva</label><span>1737246</span><div class="unit-wrap"><input type="text" id="pensionAviva1737246" value="0" /><span class="unit">£</span></div></div>
+              <div class="pension-account-row"><label for="pensionAviva1737221">Aviva</label><span>1737221</span><div class="unit-wrap"><input type="text" id="pensionAviva1737221" value="0" /><span class="unit">£</span></div></div>
+              <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><div class="unit-wrap"><input type="text" id="pensionStandardLifeD2025994000" value="0" /><span class="unit">£</span></div></div>
+            </div>
+          </details>
         </div>
-        <details class="pension-accounts">
-          <summary>Pension accounts</summary>
-          <div class="pension-account-grid">
-            <div class="pension-account-heading"><span>Provider</span><span>Account</span><span>Balance (£)</span></div>
-            <div class="pension-account-row"><label for="pensionAviva10285779">Aviva</label><span>10285779</span><input type="text" id="pensionAviva10285779" value="200,000" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737236">Aviva</label><span>1737236</span><input type="text" id="pensionAviva1737236" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737246">Aviva</label><span>1737246</span><input type="text" id="pensionAviva1737246" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionAviva1737221">Aviva</label><span>1737221</span><input type="text" id="pensionAviva1737221" value="0" /></div>
-            <div class="pension-account-row"><label for="pensionStandardLifeD2025994000">Standard Life</label><span>D2025994000</span><input type="text" id="pensionStandardLifeD2025994000" value="0" /></div>
-          </div>
-        </details>
       </div>
       <!-- Stage 3: UK renting -->
       <div class="section" data-fold="uk-rent">
         <div class="section-title"><span class="stage">3</span> UK: renting</div>
         <div class="row">
-          <div class="field"><label>Rental period (months)</label>
-            <input class="plain" type="number" id="rentMonths" step="3" min="0" value="12" />
+          <div class="field"><label>Rental period</label>
+            <div class="unit-wrap"><input class="plain" type="number" id="rentMonths" step="3" min="0" value="12" /><span class="unit">months</span></div>
           </div>
           <div class="field"><label>Monthly rent</label>
             <div class="money-wrap"><input type="text" id="rentMonthly" value="0" /><span class="currency-static">£</span></div>
@@ -143,12 +137,14 @@
           <div class="field"><label>Purchase price</label>
             <div class="money-wrap"><input type="text" id="housePurchasePrice" value="0" /><span class="currency-static">£</span></div>
           </div>
-          <div class="field"><label>Purchase date <small class="label-note">move + rental period</small></label>
+          <div class="field"><label title="Move date + rental period">Purchase date</label>
             <output class="derived-value" id="derived-purchase-date"></output>
           </div>
         </div>
-        <div class="list-head">Moving costs <small class="label-note">dated at the purchase</small></div>
-        <div id="purchase-move-costs-list"></div>
+        <div class="list-field">
+          <span class="list-label" title="Dated at the purchase">Moving costs</span>
+          <div id="purchase-move-costs-list"></div>
+        </div>
       </div>
 
       <!-- UK pension phases. phasedList.js mountPhaseLists() appends the spending and drawdown lists to each data-phase section. -->
@@ -158,22 +154,23 @@
 
       <div class="section" data-phase="one" data-fold="phase-one">
         <div class="section-title"><span class="stage">6</span> One Pension</div>
-        <div class="sp-head" id="sp-head-one" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
-        <div id="state-pension-one-list">
+        <div class="sp-list" id="state-pension-one-list">
           <div class="sp-row" id="sp-row-user">
-            <span class="sp-name">You (1)</span>
+            <span class="sp-name">You (1) state pension</span>
             <div class="field"><label class="sp-label">You (1) state pension, amount / yr</label>
               <div class="money-wrap"><input type="text" id="spUser" value="11,500" /><span class="currency-static">£</span></div>
             </div>
+            <span class="sp-from" aria-hidden="true">from</span>
             <div class="field"><label class="sp-label">You (1) state pension, start (year + quarter)</label>
               <div class="yq-wrap"><input class="plain" type="number" id="spUserYear" value="2041" /><select id="spUserQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
             </div>
           </div>
           <div class="sp-row" id="sp-row-user2">
-            <span class="sp-name">You (2)</span>
+            <span class="sp-name">You (2) state pension</span>
             <div class="field"><label class="sp-label">You (2) state pension, amount / yr</label>
               <div class="money-wrap"><input type="text" id="spUser2" value="0" /><span class="currency-static">£</span></div>
             </div>
+            <span class="sp-from" aria-hidden="true">from</span>
             <div class="field"><label class="sp-label">You (2) state pension, start (year + quarter)</label>
               <div class="yq-wrap"><input class="plain" type="number" id="spUser2Year" value="2041" /><select id="spUser2Q"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
             </div>
@@ -183,13 +180,13 @@
 
       <div class="section" data-phase="both" data-fold="phase-both">
         <div class="section-title"><span class="stage">7</span> Both Pensions</div>
-        <div class="sp-head" id="sp-head-both" aria-hidden="true"><span></span><span>Amount / yr</span><span>Start (year + quarter)</span></div>
-        <div id="state-pension-both-list">
+        <div class="sp-list" id="state-pension-both-list">
           <div class="sp-row" id="sp-row-spouse">
-            <span class="sp-name">Spouse</span>
+            <span class="sp-name">Spouse state pension</span>
             <div class="field"><label class="sp-label">Spouse state pension, amount / yr</label>
               <div class="money-wrap"><input type="text" id="spSpouse" value="11,500" /><span class="currency-static">£</span></div>
             </div>
+            <span class="sp-from" aria-hidden="true">from</span>
             <div class="field"><label class="sp-label">Spouse state pension, start (year + quarter)</label>
               <div class="yq-wrap"><input class="plain" type="number" id="spSpouseYear" value="2043" /><select id="spSpouseQ"><option value="0">Q1</option><option value="0.25">Q2</option><option value="0.5">Q3</option><option value="0.75">Q4</option></select></div>
             </div>
@@ -198,15 +195,15 @@
       </div>
 
       <!-- Ad hoc one-off entries: costs and receipts in separate lists -->
-      <div class="section">
+      <div class="section adhoc">
         <div class="section-title">Ad hoc one-off costs</div>
         <div id="costs-list"></div>
       </div>
-      <div class="section">
+      <div class="section adhoc">
         <div class="section-title">Ad hoc repeating costs</div>
         <div id="repeating-costs-list"></div>
       </div>
-      <div class="section">
+      <div class="section adhoc">
         <div class="section-title">Ad hoc one-off receipts</div>
         <div id="receipts-list"></div>
       </div>
