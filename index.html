@@ -117,9 +117,15 @@
           </details>
         </div>
       </div>
-      <!-- Stage 3: UK renting -->
+      <!-- UK pension phases. phasedList.js mountPhaseLists() appends the spending and drawdown lists to each data-phase section.
+           Pre-Pension starts at the UK move, so it follows section 2; One and Both Pensions follow the house purchase. -->
+      <div class="section" data-phase="pre" data-fold="phase-pre">
+        <div class="section-title"><span class="stage">3</span> Pre-Pension</div>
+      </div>
+
+      <!-- Stage 4: UK renting -->
       <div class="section" data-fold="uk-rent">
-        <div class="section-title"><span class="stage">3</span> UK: renting</div>
+        <div class="section-title"><span class="stage">4</span> UK: renting</div>
         <div class="row">
           <div class="field"><label>Rental period</label>
             <div class="unit-wrap"><input class="plain" type="number" id="rentMonths" step="3" min="0" value="12" /><span class="unit">months</span></div>
@@ -130,9 +136,9 @@
         </div>
       </div>
 
-      <!-- Stage 4: UK house purchase -->
+      <!-- Stage 5: UK house purchase -->
       <div class="section" data-fold="uk-purchase">
-        <div class="section-title"><span class="stage">4</span> UK: house purchase</div>
+        <div class="section-title"><span class="stage">5</span> UK: house purchase</div>
         <div class="row">
           <div class="field"><label>Purchase price</label>
             <div class="money-wrap"><input type="text" id="housePurchasePrice" value="0" /><span class="currency-static">£</span></div>
@@ -145,11 +151,6 @@
           <span class="list-label" title="Dated at the purchase">Moving costs</span>
           <div id="purchase-move-costs-list"></div>
         </div>
-      </div>
-
-      <!-- UK pension phases. phasedList.js mountPhaseLists() appends the spending and drawdown lists to each data-phase section. -->
-      <div class="section" data-phase="pre" data-fold="phase-pre">
-        <div class="section-title"><span class="stage">5</span> Pre-Pension</div>
       </div>
 
       <div class="section" data-phase="one" data-fold="phase-one">

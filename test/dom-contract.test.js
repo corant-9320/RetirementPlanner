@@ -38,8 +38,10 @@ test('application shell contains required accessible output and workflow targets
 
 test('the panel follows the life plan: NL, move, renting, purchase, pension phases with their state pensions, spending and drawdown, ad hoc costs and receipts', () => {
   // The private pension inputs sit at the bottom of the move section (2).
-  const order = ['id="salary"', 'id="houseSaleYear"', 'id="uk-move-costs-list"', 'id="pensionRate"', 'id="rentMonths"', 'id="housePurchasePrice"',
-    'data-phase="pre"', 'data-phase="one"', 'id="spUser"', 'id="spUser2"',
+  // Pre-Pension (3) starts at the UK move, so it comes straight after section 2.
+  const order = ['id="salary"', 'id="houseSaleYear"', 'id="uk-move-costs-list"', 'id="pensionRate"',
+    'data-phase="pre"', 'id="rentMonths"', 'id="housePurchasePrice"',
+    'data-phase="one"', 'id="spUser"', 'id="spUser2"',
     'data-phase="both"', 'id="spSpouse"',
     'id="costs-list"', 'id="receipts-list"'];
   assert.doesNotMatch(html, /stage">8</);
@@ -55,7 +57,9 @@ test('the panel follows the life plan: NL, move, renting, purchase, pension phas
   assert.doesNotMatch(html, /No drawdown while in NL/);
   // The three phases are numbered top-level sections; there is no
   // "UK spending periods" wrapper and no Tax section.
-  assert.match(html, /<span class="stage">5<\/span> Pre-Pension</);
+  assert.match(html, /<span class="stage">3<\/span> Pre-Pension</);
+  assert.match(html, /<span class="stage">4<\/span> UK: renting</);
+  assert.match(html, /<span class="stage">5<\/span> UK: house purchase</);
   assert.match(html, /<span class="stage">6<\/span> One Pension</);
   assert.match(html, /<span class="stage">7<\/span> Both Pensions</);
   assert.doesNotMatch(html, /UK spending periods/);

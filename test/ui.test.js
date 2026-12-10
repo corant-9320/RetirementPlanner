@@ -69,7 +69,7 @@ const status = () => doc.getElementById('save-status').textContent;
 test('sections are numbered in life-plan order with no tax section', () => {
   const titles = [...doc.querySelectorAll('.section-title')].map(el => el.textContent.trim());
   const numbered = titles.filter(title => /^\d/.test(title));
-  assert.deepEqual(numbered.slice(4), ['5 Pre-Pension', '6 One Pension', '7 Both Pensions']);
+  assert.deepEqual(numbered.slice(2), ['3 Pre-Pension', '4 UK: renting', '5 UK: house purchase', '6 One Pension', '7 Both Pensions']);
   assert.ok(!titles.includes('Tax'));
   assert.equal(doc.querySelectorAll('[id^="tax"]').length, 0);
 });
