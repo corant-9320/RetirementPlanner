@@ -91,6 +91,12 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin
 .currency-static, .unit { display: flex; align-items: center; height: var(--ctl-h); padding: 0 6px; border: 1px solid #c8cdd3; border-left: 0; border-radius: 0 3px 3px 0; background: #f3f4f6; color: #666; font-size: 11px; white-space: nowrap; }
 .unit { font-size: 10px; }
 
+/* ── Main tuning inputs: phase expenditure and UK purchase price (amber),
+      house and pension growth rates (green). Focus keeps the blue ring. ── */
+.spending-row .money-wrap input, .tune-key input { background: #fffaeb; border-color: #e3c77a; }
+.spending-row .money-wrap .currency-static, .tune-key .currency-static { background: #fbf0cf; border-color: #e3c77a; color: #7a5d12; }
+.tune-growth input { background: #f0f8f3; border-color: #95c9a9; }
+.tune-growth .unit { background: #dcefe3; border-color: #95c9a9; color: #2f6b47; }
 /* ── Year + quarter ── */
 .yq-wrap { display: flex; min-width: 0; }
 .yq-wrap input { flex: 1; width: auto; border-right: none; border-radius: 3px 0 0 3px; }

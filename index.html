@@ -70,7 +70,7 @@
             <div class="money-wrap"><input type="text" id="houseValue" value="400,000" /><span class="currency-static">€</span></div>
           </div>
           <div class="field"><label>House price growth <small class="label-note">real, NL &amp; UK</small></label>
-            <div class="unit-wrap"><input class="plain" type="number" id="houseGrowth" step="0.1" value="0.0" /><span class="unit">%</span></div>
+            <div class="unit-wrap tune-growth"><input class="plain" type="number" id="houseGrowth" step="0.1" value="0.0" /><span class="unit">%</span></div>
           </div>
         </div>
         <div class="row">
@@ -103,7 +103,7 @@
             <div class="money-wrap"><input type="text" id="pension" value="200,000" readonly aria-readonly="true" tabindex="-1" /><span class="currency-static">£</span></div>
           </div>
           <div class="field"><label>Pension return (real)</label>
-            <div class="unit-wrap"><input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" /><span class="unit">%</span></div>
+            <div class="unit-wrap tune-growth"><input class="plain" type="number" id="pensionRate" step="0.1" value="4.0" /><span class="unit">%</span></div>
           </div>
           <details class="pension-accounts">
             <summary>Pension accounts</summary>
@@ -141,7 +141,7 @@
         <div class="section-title"><span class="stage">5</span> UK: house purchase</div>
         <div class="row">
           <div class="field"><label>Purchase price</label>
-            <div class="money-wrap"><input type="text" id="housePurchasePrice" value="0" /><span class="currency-static">£</span></div>
+            <div class="money-wrap tune-key"><input type="text" id="housePurchasePrice" value="0" /><span class="currency-static">£</span></div>
           </div>
           <div class="field"><label title="Move date + rental period">Purchase date</label>
             <output class="derived-value" id="derived-purchase-date"></output>
