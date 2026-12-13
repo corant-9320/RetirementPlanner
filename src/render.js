@@ -3,22 +3,12 @@
  * and expandable annual→quarterly rows.
  */
 
-import { gbp } from './utils.js';
 import { aggregateAnnual } from './annual.js';
 import { drawChart } from './chart.js';
 import { orderedCols, colCell, saveColOrder, headerLines } from './columns.js';
 
-function renderWarnings(annualResults) {
-  const container = document.getElementById('warnings');
-  container.replaceChildren();
-  annualResults.forEach(result => {
-    if (result.savingsEnd >= 0) return;
-    const warning = document.createElement('div');
-    warning.className = 'err-box';
-    warning.textContent = `🔴 ${result.year}: savings go negative (${gbp(result.savingsEnd)})`;
-    container.appendChild(warning);
-  });
-}
+// Years with negative savings are shown only by their red table row
+// (class "insolvent"); there are no warning boxes above the chart.
 
 function renderEmptyResults() {
   const resultsEl = document.getElementById('results');
@@ -35,7 +25,6 @@ export function renderResults(state, results, p) {
   state.lastParams = p;
 
   const annualResults = aggregateAnnual(safeResults);
-  renderWarnings(annualResults);
   drawChart(document.getElementById('nw-chart'), safeResults);
 
   if (!safeResults.length) {

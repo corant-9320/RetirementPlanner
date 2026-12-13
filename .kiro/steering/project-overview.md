@@ -28,7 +28,7 @@ Client-only deterministic retirement cash-flow planner using vanilla ES modules,
 | `history.js` | Generic snapshot undo/redo, coalescing and limits | Timers only |
 | `storage.js` | Versioned scenario schema, validation, migration and CRUD | `localStorage` |
 | `columns.js` | Column metadata/cells/tooltips and validated persisted order | `localStorage` |
-| `render.js` | Warnings, table, expansion and drag coordination | DOM |
+| `render.js` | Table, expansion and drag coordination | DOM |
 | `chart.js` | Empty/single/multi-point HiDPI chart and text summary | canvas/window |
 | `events.js` | Accessible one-off event and repeating-cost controls and list mutation | DOM |
 | `repeating.js` | Repeating-cost frequencies and expansion into dated costs | None |

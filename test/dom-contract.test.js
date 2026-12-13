@@ -17,7 +17,7 @@ test('every registered form field has exactly one matching HTML control', () => 
 
 test('application shell contains required accessible output and workflow targets', () => {
   for (const id of [
-    'costs-list', 'receipts-list', 'form-errors', 'warnings', 'nw-chart', 'chart-summary',
+    'costs-list', 'receipts-list', 'form-errors', 'nw-chart', 'chart-summary',
     'results', 'save-status', 'save-select', 'btn-run', 'btn-save', 'btn-delete',
     'btn-undo', 'btn-redo',
     'uk-move-costs-list',
@@ -26,6 +26,8 @@ test('application shell contains required accessible output and workflow targets
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
+  // Negative savings show only as red table rows: no warnings area above the chart.
+  assert.doesNotMatch(html, /id=["']warnings["']/);
   // Choosing a scenario in the dropdown loads it, so there is no Load button.
   assert.doesNotMatch(html, /id=["']btn-load["']/);
   // Undo/redo live with the editing controls, not in the save bar.

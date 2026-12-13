@@ -36,7 +36,7 @@ Net salary, one-off events, property proceeds, and savings principal are not tax
 
 ## Outputs and interaction
 
-The result is a quarterly series rendered as calendar-year summaries expandable to quarters, a reorderable table, negative-savings warnings, and a stacked savings/pension/housing-equity chart. Annual income/outgoing/tax figures are sums of displayed quarters; annual opening/closing balances come from the first/last available quarter.
+The result is a quarterly series rendered as calendar-year summaries expandable to quarters, a reorderable table (a year whose savings end negative shows as a red row; there are no separate warning boxes), and a stacked savings/pension/housing-equity chart. Annual income/outgoing/tax figures are sums of displayed quarters; annual opening/closing balances come from the first/last available quarter.
 
 The private pension inputs have a collapsible list of five account balances. Current pot is a read-only total of those balances. Pension drawdown remains part of the Pension Income, tax, and pension-balance calculations, but no longer has a separate display column. The One-offs / Other column shows one-off events and house-sale equity less rent, house purchase and moving costs, with each item (receipts positive, costs negative) in its tooltip. It is a display net only: Total Income still includes the events and sale, and Total Outgoings still includes rent and purchase. A column order saved under an earlier column set keeps its layout: it gains the pension columns after the pension pot, and the retired Rent, House Purchase and Other columns are dropped.
 
