@@ -206,3 +206,47 @@ test('moving costs are outgoings in their own quarter only and reconcile', () =>
   // The caller's list is not modified.
   assert.equal(costs[0].amount, 8000);
 });
+test('the first quarter is pro-rated to the share still to come; later quarters are whole', () => {
+  const share = 0.25;
+  const results = simulate(params({
+    savings: 100000, savingsRate: 0.04, pension: 200000, pensionRate: 0.05,
+    drawdowns: [{ startFY: 2026, rate: 0.04 }], salary: 40000, monthsWork: 12,
+    targetSpend: 20000, spUser: 8000, spUserFY: 2026, houseValue: 300000, houseGrowth: 0.02,
+    mortgageRem: 50000, mortgagePay: 4000, mortgageCapital: 2000,
+    events: [{ fractYear: 2026, amount: 500, description: 'Gift', currency: 'GBP' }],
+    endFY: 2027.5,
+  }), 2026, { firstQuarterShare: share });
+  const [q1, q2] = results;
+  close(q1.salaryIncome, 10000 * share);
+  close(q1.targetSpend, 5000 * share);
+  close(q1.statePensionIncome, 2000 * share);
+  close(q1.pensionDrawn, 200000 * 0.01 * share);
+  close(q1.mortgage, 1000 * share);
+  close(q1.mortgageLeft, 50000 - 500 * share);
+  // Growth compounds over the part quarter.
+  close(q1.savingsInterest, 100000 * ((1.04 ** 0.25) ** share - 1));
+  close(q1.pensionGrowth, 200000 * ((1.05 ** 0.25) ** share - 1));
+  close(q1.houseVal, 300000 * (1.02 ** 0.25) ** share);
+  // Dated one-offs are not scaled.
+  assert.equal(q1.oneOff, 500);
+  // Later quarters are whole: full spending, full salary.
+  close(q2.targetSpend, 5000);
+  close(q2.salaryIncome, 10000);
+  // Months still working count from today (2026.1875), so 12 months end at
+  // 2027.1875, three quarters of the way through 2027 Q1.
+  const retire = 2026 + 0.1875 + 1;
+  const last = results.find(r => r.fq === 2027);
+  close(last.salaryIncome, 10000 * (retire - 2027) / 0.25);
+  assert.equal(results.find(r => r.fq === 2027.25).salaryIncome, 0);
+  // Cash still reconciles in the part quarter.
+  close(q1.savingsEnd, 100000 + q1.totalIncome - q1.totalOutgoings);
+});
+
+test('a missing or invalid first-quarter share means a whole first quarter', () => {
+  const p = params({ salary: 40000, monthsWork: 24, targetSpend: 8000 });
+  const whole = simulate(p, 2026);
+  for (const firstQuarterShare of [undefined, 0, -1, 2, NaN]) {
+    assert.deepEqual(simulate(p, 2026, { firstQuarterShare }), whole, String(firstQuarterShare));
+  }
+  assert.equal(whole[0].salaryIncome, 10000);
+});

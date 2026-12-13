@@ -17,7 +17,8 @@ There are no currency toggles. Current savings and the section 1 (NL) money fiel
 - `simulate(params, startFY)` is pure: identical parameters and fractional-year start produce identical quarterly results.
 - Annual rates use equivalent quarterly compounding, not annual-rate ÷ 4. Pension drawdown and target spend use annual amount/rate ÷ 4.
 - Drawdown lines are applied in date order: each rate applies from its start quarter until the next line starts. There is no drawdown before the earliest line, a 0% line pauses drawdown, and two lines may not start in the same quarter. Each quarter's pension growth and drawdown are both based on the opening pot, so `closing pot = opening pot + growth − withdrawals`.
-- Salary is already net of tax, is paid quarterly, and is prorated in the final working quarter.
+- Salary is already net of tax, is paid quarterly, and is prorated in the final working quarter. Remaining work months count from today.
+- Entered balances are as of today. The projection starts in the current calendar quarter, but only the days from today to the quarter end are simulated: that quarter's salary, spending, state pensions, mortgage, rent and drawdown are scaled by the remaining share of the quarter (counting today, in whole days), and savings interest, pension growth and house growth compound over that share. Dated one-offs, moving costs and the house sale/purchase are not scaled.
 - Savings interest is based on the opening balance. Negative savings accrue no interest (borrowing is fixed at 0%).
 - State-pension input amounts are uprated from the projection start to their start dates and thereafter; payments begin in the selected quarter.
 - Spending: the NL figure applies until the first UK spending line starts; each UK line's annual amount then applies until the next line starts. UK spending lines may not start before the UK move.

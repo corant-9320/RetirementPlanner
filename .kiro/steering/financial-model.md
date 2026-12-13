@@ -8,6 +8,7 @@ fileMatchPattern: 'src/{simulation,utils,annual,validation}.js'
 - Fractional years are quarter-aligned: `.0` Q1, `.25` Q2, `.5` Q3, `.75` Q4.
 - Rates are annual real decimal rates in the domain and use equivalent quarterly compounding.
 - Salary and target spend are annual amounts divided by four; the final working quarter is prorated.
+- Balances are as of today. `simulate(p, startFY, { firstQuarterShare })` scales the first quarter's running flows by the share still to come (`remainingQuarterShare()` in utils.js, whole days incl. today) and compounds growth over it (`partRate`). One-offs, moving costs and property transitions are not scaled. `monthsWork` counts from today.
 - Savings interest uses the opening balance; negative balances accrue no interest (borrowing is fixed at 0%).
 - Property sale occurs once at the first quarter on/after its date, before growth that quarter, and transfers net equity including negative equity.
 - Purchase occurs once and rent runs after sale until purchase.

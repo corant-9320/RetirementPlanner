@@ -3,7 +3,7 @@
  * Wires together form, simulation, rendering, storage, and events modules.
  */
 
-import { currentFractYear, fmtYQ } from './utils.js';
+import { currentFractYear, remainingQuarterShare, fmtYQ } from './utils.js';
 import { validateParams } from './validation.js';
 import { simulate } from './simulation.js';
 import { drawChart } from './chart.js';
@@ -159,11 +159,13 @@ function showValidationErrors(errors) {
 }
 
 function validatedParams() {
-  const startFY = currentFractYear();
+  const now = new Date();
+  const startFY = currentFractYear(now);
   const params = readParams(lists());
   const errors = validateParams(params, { startFY });
   showValidationErrors(errors);
-  return errors.length ? null : { params, startFY };
+  // Balances are as of today, so only the rest of the current quarter is simulated.
+  return errors.length ? null : { params, startFY, firstQuarterShare: remainingQuarterShare(now) };
 }
 
 // ── Init money formatting on existing inputs ────
@@ -305,7 +307,7 @@ function runSimulation() {
   }
 
   try {
-    const results = simulate(validated.params, validated.startFY);
+    const results = simulate(validated.params, validated.startFY, { firstQuarterShare: validated.firstQuarterShare });
     renderResults(state, results, validated.params);
     return true;
   } catch (error) {

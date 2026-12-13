@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calcTaxHousehold, calcTaxPerson, proRataBands, quarterlyRate } from '../src/utils.js';
+import { calcTaxHousehold, calcTaxPerson, proRataBands, quarterlyRate, remainingQuarterShare, currentFractYear } from '../src/utils.js';
 
 const bands = {
   personalAllowance: 12570,
@@ -37,4 +37,12 @@ test('household tax attributes income and splits savings between two people', ()
   assert.equal(result.p1.taxable, 30000);
   assert.equal(result.p2.taxable, 15000);
   assert.equal(result.total, result.p1.tax + result.p2.tax);
+});
+
+test('remainingQuarterShare counts today through the end of the quarter in whole days', () => {
+  assert.equal(remainingQuarterShare(new Date(2026, 9, 1, 23, 59)), 1);
+  assert.equal(remainingQuarterShare(new Date(2026, 11, 13, 8)), 19 / 92);
+  assert.equal(remainingQuarterShare(new Date(2026, 11, 31)), 1 / 92);
+  assert.equal(remainingQuarterShare(new Date(2028, 1, 29)), 32 / 91);
+  assert.equal(currentFractYear(new Date(2026, 11, 13)), 2026.75);
 });

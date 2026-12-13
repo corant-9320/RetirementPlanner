@@ -25,6 +25,11 @@ export function zeroTax() {
   };
 }
 
+/** Growth over a part of a quarter: compounds to the full quarterly rate at share 1. */
+export function partRate(quarterly, share) {
+  return share === 1 ? quarterly : (1 + quarterly) ** share - 1;
+}
+
 /** Quarterly state-pension payment: a flat real amount from its start date. */
 export function statePensionForQuarter(annual, startDate, fq) {
   if (fq < startDate || annual === 0) return 0;
@@ -106,12 +111,21 @@ export function taxPersonDelta(now, was) {
 /**
  * Run the retirement simulation.
  * @param {object} p - Parameters from readParams()
- * @param {number} startFY - Starting fractional year (e.g. 2026.5)
+ * @param {number} startFY - Starting quarter (e.g. 2026.5), the one containing today
+ * @param {{firstQuarterShare?:number}} [options] - Share of the first quarter
+ *   still to come (0 < share ≤ 1, default 1). Balances are as of today, so the
+ *   first quarter's running flows (salary, state pensions, spending, mortgage,
+ *   rent, interest, pension and house growth, drawdown) are scaled to it.
+ *   Dated one-offs, moving costs and the house sale/purchase are not.
  * @returns {Array} Quarterly result objects
  */
-export function simulate(p, startFY) {
+export function simulate(p, startFY, { firstQuarterShare = 1 } = {}) {
   const endFY = p.endFY == null ? DEFAULT_END_FY : p.endFY;
   if (!Number.isFinite(startFY) || !Number.isFinite(endFY) || startFY > endFY) return [];
+  const firstShare = Number.isFinite(firstQuarterShare) && firstQuarterShare > 0 && firstQuarterShare <= 1
+    ? firstQuarterShare : 1;
+  // Today, as a fractional year inside the first quarter.
+  const todayFY = startFY + (1 - firstShare) * 0.25;
 
   // Work with a private snapshot so callers may safely edit their event list
   // while a simulation result is being produced.
@@ -121,7 +135,8 @@ export function simulate(p, startFY) {
   const schedule = drawdownSchedule(p.drawdowns);
   const spending = spendingSchedule(p.ukSpending);
   const movingCosts = (p.movingCosts || []).map(cost => ({ ...cost }));
-  const retireFY = startFY + p.monthsWork / 12;
+  // Months still working count from today.
+  const retireFY = todayFY + p.monthsWork / 12;
 
   let savingsBal = p.savings;
   let pensionBal = p.pension;
@@ -148,35 +163,39 @@ export function simulate(p, startFY) {
 
   for (let fq = startFY; fq <= endFY + 0.001; fq += 0.25) {
     fq = Math.round(fq * 4) / 4; // avoid floating-point drift
+    // Share of this quarter that is simulated: only the rest of the first one.
+    const first = Math.abs(fq - startFY) < 1e-9;
+    const share = first ? firstShare : 1;
+    const periodStart = first ? todayFY : fq;
 
     const pensionStart = pensionBal;
 
     // Pension growth + drawdown (quarterly), both on the opening balance, so
     // pensionEnd === pensionStart + pensionGrowth − pensionDrawn.
-    const pensionGrowth = pensionBal * qPension;
-    const pensionDrawn = pensionBal * (drawdownRateAt(schedule, fq) / 4);
+    const pensionGrowth = pensionBal * partRate(qPension, share);
+    const pensionDrawn = pensionBal * (drawdownRateAt(schedule, fq) / 4) * share;
     pensionBal = pensionBal + pensionGrowth - pensionDrawn;
 
-    // Salary (pro-rated in the retirement quarter)
+    // Salary (pro-rated in the first and the retirement quarter)
     let salaryIncome = 0;
-    if (fq < retireFY) {
+    if (periodStart < retireFY) {
       const qEnd = fq + 0.25;
       const workEnd = Math.min(retireFY, qEnd);
-      const fraction = (workEnd - fq) / 0.25;
+      const fraction = (workEnd - periodStart) / 0.25;
       salaryIncome = (p.salary / 4) * fraction;
     }
 
     // State pensions — tracked separately so they can be attributed to the
     // correct taxpayer. spOwner = You (1) + You (2), spSpouse = Spouse.
-    const spOwnerIncome =
+    const spOwnerIncome = share * (
       statePensionForQuarter(p.spUser, p.spUserFY, fq) +
-      statePensionForQuarter(p.spUser2, p.spUser2FY, fq);
-    const spSpouseIncome = statePensionForQuarter(p.spSpouse, p.spSpouseFY, fq);
+      statePensionForQuarter(p.spUser2, p.spUser2FY, fq));
+    const spSpouseIncome = share * statePensionForQuarter(p.spSpouse, p.spSpouseFY, fq);
     const statePensionIncome = spOwnerIncome + spSpouseIncome;
 
     // Interest on the opening balance. A negative balance is charged nothing
     // (borrowing is at 0%): plans are not meant to go overdrawn.
-    const savingsInterest = savingsBal > 0 ? savingsBal * qSavings : 0;
+    const savingsInterest = savingsBal > 0 ? savingsBal * partRate(qSavings, share) : 0;
 
     // One-off events in this quarter
     const oneOff = eventsForQuarter(events, fq, p.eurGbp);
@@ -190,7 +209,7 @@ export function simulate(p, startFY) {
     // including a replacement bought after the sale). Skipped in the quarter of
     // the sale itself, which is treated as happening at the start of it.
     if (houseVal > 0 && !sellingNow) {
-      houseVal = houseVal * (1 + qHouse);
+      houseVal = houseVal * (1 + partRate(qHouse, share));
     }
 
     // House sale — net equity transferred to savings. Negative equity is a real
@@ -208,8 +227,8 @@ export function simulate(p, startFY) {
     // that is actually left plus that quarter's interest.
     let mortgage = 0;
     if (mortgageLeft > 0 && !saleDone) {
-      const qCapital = Math.min(mortgageLeft, p.mortgageCapital / 4);
-      const qInterest = Math.max(0, p.mortgagePay / 4 - p.mortgageCapital / 4);
+      const qCapital = Math.min(mortgageLeft, (p.mortgageCapital / 4) * share);
+      const qInterest = Math.max(0, p.mortgagePay / 4 - p.mortgageCapital / 4) * share;
       mortgage = qCapital + qInterest;
       mortgageLeft = Math.max(0, mortgageLeft - qCapital);
     }
@@ -226,7 +245,7 @@ export function simulate(p, startFY) {
     // planned, since there is nothing to move back into).
     let rent = 0;
     if (p.rentMonthly > 0 && saleDone && !purchaseDone) {
-      rent = p.rentMonthly * 3;
+      rent = p.rentMonthly * 3 * share;
     }
 
     // ── Income tax (cumulative, UK tax-year basis) ──────────────────────────
@@ -280,7 +299,7 @@ export function simulate(p, startFY) {
 
     ty.prev = cum;
 
-    const targetSpend = spendingAt(spending, fq, p.targetSpend) / 4;
+    const targetSpend = (spendingAt(spending, fq, p.targetSpend) / 4) * share;
     const moving = movingCostsForQuarter(movingCosts, fq);
     // House sale equity is part of total income so that the reported figures
     // reconcile: savings movement === totalIncome − totalOutgoings.

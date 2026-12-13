@@ -28,11 +28,24 @@ export function cell(v) {
  * Exported so simulation can receive it as a parameter for testability,
  * but also callable for default values.
  */
-export function currentFractYear() {
-  const now = new Date();
+export function currentFractYear(now = new Date()) {
   const yr = now.getFullYear();
   const q = Math.floor(now.getMonth() / 3);
   return yr + q * 0.25;
+}
+
+/**
+ * Share of the current calendar quarter still to come, counting today:
+ * 1 on the quarter's first day, 1/92 on 31 December. Uses whole calendar
+ * days, so the time of day and daylight-saving changes don't matter.
+ */
+export function remainingQuarterShare(date = new Date()) {
+  const y = date.getFullYear();
+  const firstMonth = Math.floor(date.getMonth() / 3) * 3;
+  const start = Date.UTC(y, firstMonth, 1);
+  const end = Date.UTC(y, firstMonth + 3, 1);
+  const today = Date.UTC(y, date.getMonth(), date.getDate());
+  return (end - today) / (end - start);
 }
 
 /**
