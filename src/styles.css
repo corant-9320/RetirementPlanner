@@ -4,7 +4,10 @@ body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; background: 
 #left  { width: 750px; min-width: 630px; background: #fff; border-right: 1px solid #ddd; overflow-y: auto; padding: 0; flex-shrink: 0; display: flex; flex-direction: column; }
 #left-inner { padding: 6px 14px 0; flex: 1; }
 #form-grid { display: contents; }
-#right { flex: 1; overflow: auto; padding: 16px; }
+/* The warnings, chart and summary stay put; only #results scrolls, with its header row sticky. */
+#right { flex: 1; min-width: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; }
+#right > * { flex-shrink: 0; }
+#right > #results { flex: 1 1 auto; min-height: 0; overflow: auto; }
 
 /* ── Save bar ── */
 #save-bar { background: #f7f8fa; border-bottom: 1px solid #e0e0e0; padding: 6px 10px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
@@ -141,7 +144,7 @@ input[readonly]:focus { border-color: #d6dae0; box-shadow: none; }
 
 
 /* ── Table ── */
-table { border-collapse: collapse; width: 100%; background: #fff; font-size: 12px; border-radius: 4px; overflow: hidden; border: 1px solid #ddd; }
+table { border-collapse: collapse; width: 100%; background: #fff; font-size: 12px; border: 1px solid #ddd; }
 th { background: #1a3a5c; color: #fff; padding: 6px 5px; font-size: 11px; text-align: right; vertical-align: bottom; line-height: 1.25; font-weight: 600; white-space: nowrap; position: sticky; top: 0; z-index: 1; cursor: grab; user-select: none; }
 th:first-child { text-align: left; cursor: default; }
 th.drag-over { background: #2a5a8c; outline: 2px dashed #7ab4e8; outline-offset: -2px; }
@@ -177,7 +180,6 @@ summary:focus-visible,
 .form-errors { margin: 8px 0 2px; padding: 8px 10px; color: #8a1010; background: #fff0f0; border-left: 3px solid #c00; border-radius: 0 3px 3px 0; }
 .form-errors ul { margin: 4px 0 0 18px; }
 .form-errors li { margin: 2px 0; }
-#results { overflow-x: auto; }
 #nw-chart { display: block; width: 100%; height: 260px; margin-bottom: 4px; background: #fff; }
 #nw-chart[hidden] { display: none; }
 .chart-summary { margin: 0 0 14px; color: #555; font-size: 11px; line-height: 1.4; }
@@ -189,7 +191,8 @@ th.year-heading { text-align: left; }
   body { height: auto; min-height: 100vh; overflow: auto; }
   #app { flex-direction: column; overflow: visible; }
   #left { width: 100%; min-width: 0; max-height: none; overflow: visible; border-right: 0; border-bottom: 1px solid #ddd; }
-  #right { width: 100%; overflow: visible; padding: 12px; }
+  #right { width: 100%; overflow: visible; padding: 12px; display: block; }
+  #right > #results { overflow: visible; overflow-x: auto; }
 }
 
 @media (max-width: 680px) {
